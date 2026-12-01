@@ -18,6 +18,5 @@
 
 ## 파일
 
-- `index.html`: 편집 가능한 게임 소스
-- `dist/index.html`: 정적 배포용 페이지
-- `.openai/hosting.json`: Sites 배포 프로젝트 설정
+- `index.html`: 게임 소스와 실행 페이지
+- `README.md`: 프로젝트 소개와 실행 방법
