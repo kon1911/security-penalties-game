@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SECURITY PENALTY 2.0 | 시큐리티 승부차기</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{color-scheme:dark;--bg:#101d18;--panel:#192820;--line:#496356;--ink:#f4f9f0;--muted:#becfc4;--lime:#ccf585;--gold:#ffe39f;font-family:"Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  *{box-sizing:border-box}
+  body,h1,h2,p,dl,dd{margin:0}
+  main{width:min(1100px,100%);margin:auto;padding:20px 22px}
+  header{display:flex;align-items:baseline;gap:12px 22px;flex-wrap:wrap;margin-bottom:14px}
+  h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.15;letter-spacing:-.07em}
+  header p,.muted,dt{color:var(--muted)}
+  button,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:#253a2e;padding:7px 11px;cursor:pointer}
+  button:hover:not(:disabled){background:#334e3f}
+  button:disabled,select:disabled{opacity:.67;cursor:default}
+  :is(button,select,input):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:12px;align-items:start}
+  .match,.quiz{border:1px solid var(--line);border-radius:15px;padding:14px;background:var(--panel);min-width:0;display:grid;gap:10px}
+  .score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+  .score dt{font-size:.83rem}
+  .score dd{font-weight:800;font-size:1.2rem;font-variant-numeric:tabular-nums}
+  #status{color:var(--gold);min-height:1.4em}
+  .buttons{display:flex;gap:7px;flex-wrap:wrap}
+  #start{background:var(--lime);border-color:var(--lime);color:#18270b;font-weight:800}
+  #start:hover{background:#defbaa}
+  .settings{display:flex;flex-wrap:wrap;align-items:end;gap:7px 12px}
+  .field{display:grid;gap:4px;font-size:.87rem}
+  select{max-width:100%}
+  .quiz h2{font-size:1.12rem;line-height:1.4}
+  .answers{display:grid;gap:7px}
+  .answers button{text-align:left;display:flex;gap:7px;align-items:baseline;min-height:36px}
+  kbd{font:800 .85rem ui-monospace,monospace;color:var(--lime)}
+  #feedback{min-height:2.75em;color:var(--muted);font-size:.9rem;line-height:1.45}
+  .rules{border-top:1px solid var(--line);padding-top:8px;color:var(--muted);font-size:.86rem;line-height:1.5}
+
+
+
+  .pitch {
+    --ball-x: 52%;
+    --ball-y: 77%;
+    --ball-scale: 1;
+    --keeper-x: 50%;
+    --keeper-y: 49%;
+    --keeper-tilt: 0deg;
+    --shot-arc: 13px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    justify-items: center;
+    align-content: end;
+    height: clamp(265px, 34vw, 329px);
+    overflow: hidden;
+    padding: 10px;
+    border: 1px solid #739b82;
+    border-radius: 11px;
+    background: linear-gradient(#17231f 0%, #314942 31%, #3b8252 32%, #1b5434);
+    perspective: 490px;
+  }
+  .pitch::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 31%;
+    background: repeating-linear-gradient(175deg,#ffffff0f 0 1px,transparent 1px 8px),
+      repeating-linear-gradient(90deg,#e6f1e413 0 2px,transparent 2px 8px);
+  }
+  .field-lines {
+    position: absolute;
+    z-index: -1;
+    inset: 31% -18% -30%;
+    border: 2px solid #d8f2d3a8;
+    transform: rotateX(46deg);
+    transform-origin: 50% 0;
+    background: repeating-linear-gradient(0deg,#286841 0 13%,#377b49 13% 26%);
+  }
+  .field-lines::before {
+    content: "";
+    position: absolute;
+    inset: 9% 18% 10%;
+    border: 2px solid #d8f2d3ba;
+  }
+  .field-lines::after {
+    content: "";
+    position: absolute;
+    inset: 9% 34% 60%;
+    border: 2px solid #d8f2d3ba;
+    border-top: 0;
+  }
+  .goal {
+    position: absolute;
+    top: 25%;
+    left: 50%;
+    width: min(56%, 280px);
+    height: 32%;
+    border: 5px solid #edf4e9;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(0deg,#e4f1df59 0 1px,transparent 1px 11px),
+      repeating-linear-gradient(90deg,#d7ead558 0 1px,#1533264a 1px 13px);
+    box-shadow: 0 10px 12px #0f392c99, inset 0 -14px 16px #142e24a3;
+  }
+  .goal::before, .goal::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 13%;
+    background: #23383060;
+    border: 1px solid #d5efce73;
+  }
+  .goal::before { left: 0; transform: skewY(14deg); transform-origin: left top; }
+  .goal::after { right: 0; transform: skewY(-14deg); transform-origin: right top; }
+  .player {
+    position: absolute;
+    width: 23px;
+    height: 43px;
+    display: grid;
+    justify-items: center;
+    border-radius: 5px 5px 3px 3px;
+    border-bottom: 17px solid transparent;
+    background: linear-gradient(90deg, var(--kit-trim) 0 15%, var(--kit) 15% 85%, var(--kit-trim) 85%);
+    background-clip: padding-box;
+    filter: drop-shadow(0 5px 3px #123123a0);
+  }
+  .player::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 6px;
+    width: 12px;
+    height: 14px;
+    border-radius: 45%;
+    background: linear-gradient(#39281e 0 24%, #c58b59 25%);
+  }
+  .player::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 4px;
+    left: -7px;
+    right: -7px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--kit);
+  }
+  .leg {
+    position: absolute;
+    top: 23px;
+    width: 7px;
+    height: 18px;
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(#233348 0 48%, #e9f0e9 48% 85%, #192923 85%);
+    transform-origin: center top;
+  }
+  .leg:first-of-type { left: 3px; transform: rotate(10deg); }
+  .leg:last-child { right: 3px; transform: rotate(-10deg); }
+  .keeper {
+    --kit: #ffce62;
+    --kit-trim: #c99c2c;
+    z-index: 2;
+    left: var(--keeper-x);
+    top: var(--keeper-y);
+    transform: translate(-50%,-50%) rotate(var(--keeper-tilt)) scale(.84);
+  }
+  .keeper::after { border-inline: 4px solid #fff5d4; }
+  .striker {
+    --kit: #b1d8ff;
+    --kit-trim: #567bb4;
+    z-index: 3;
+    left: 43%;
+    top: 73%;
+    transform: translate(-50%,-50%) rotate(-6deg) scale(1.1);
+  }
+  .ball {
+    position: absolute;
+    left: var(--ball-x);
+    top: var(--ball-y);
+    z-index: 4;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    line-height: 1;
+    transform: translate(-50%,-50%) scale(var(--ball-scale));
+    filter: drop-shadow(0 4px 3px #142c21c0);
+  }
+  .pitch[data-action="attack-goal"] {
+    --ball-x: 35%; --ball-y: 36%; --ball-scale: .64;
+    --keeper-x: 61%; --keeper-y: 51%; --keeper-tilt: 57deg;
+  }
+  .pitch[data-action="attack-saved"] {
+    --ball-x: 64%; --ball-y: 47%; --ball-scale: .72;
+    --keeper-x: 59%; --keeper-y: 50%; --keeper-tilt: 62deg; --shot-arc: 5px;
+  }
+  .pitch[data-action="defense-saved"] {
+    --ball-x: 36%; --ball-y: 43%; --ball-scale: .72;
+    --keeper-x: 41%; --keeper-y: 49%; --keeper-tilt: -57deg; --shot-arc: 6px;
+  }
+  .pitch[data-action="defense-goal"] {
+    --ball-x: 65%; --ball-y: 35%; --ball-scale: .64;
+    --keeper-x: 39%; --keeper-y: 51%; --keeper-tilt: -56deg;
+  }
+  #shot {
+    z-index: 5;
+    padding: 5px 11px;
+    border-radius: 20px;
+    background: #13271e;
+    color: #f5faee;
+    font-size: .88rem;
+    font-weight: 800;
+    text-align: center;
+  }
+  .play-shot .ball { animation: shot-flight 720ms cubic-bezier(.25,.63,.4,1) both; }
+  .play-shot .keeper { animation: keeper-dive 720ms ease-out both; }
+  .play-shot .striker { animation: striker-step 460ms ease-out both; }
+  .play-shot .striker .leg:last-child { animation: follow-through 460ms ease-out both; }
+  @keyframes shot-flight {
+    0%, 18% { left: 52%; top: 77%; transform: translate(-50%,-50%) scale(1); }
+    63% { left: calc((52% + var(--ball-x)) / 2); top: calc((77% + var(--ball-y)) / 2 - var(--shot-arc)); transform: translate(-50%,-50%) scale(1.02) rotate(175deg); }
+    100% { left: var(--ball-x); top: var(--ball-y); transform: translate(-50%,-50%) scale(var(--ball-scale)) rotate(310deg); }
+  }
+  @keyframes keeper-dive {
+    0%, 28% { left: 50%; top: 49%; transform: translate(-50%,-50%) scale(.84); }
+    100% { left: var(--keeper-x); top: var(--keeper-y); transform: translate(-50%,-50%) rotate(var(--keeper-tilt)) scale(.84); }
+  }
+  @keyframes striker-step {
+    0% { transform: translate(-63%,-50%) rotate(-15deg) scale(1.1); }
+    45% { transform: translate(-20%,-58%) rotate(13deg) scale(1.1); }
+    100% { transform: translate(-50%,-50%) rotate(-6deg) scale(1.1); }
+  }
+  @keyframes follow-through {
+    0% { transform: rotate(22deg); }
+    48% { transform: rotate(-67deg); }
+    100% { transform: rotate(-10deg); }
+  }
+  .reduce-motion .play-shot :is(.ball,.keeper,.striker,.leg) { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .play-shot :is(.ball,.keeper,.striker,.leg) { animation: none; }
+  }
+  @media (max-width: 680px) {
+    main { padding: 14px; }
+    .layout { grid-template-columns: 1fr; }
+    .pitch { height: 242px; }
+  }
+
+.stands,.lights{position:absolute;inset:0 0 auto;height:22%;pointer-events:none}
+.stands{background:radial-gradient(ellipse at 3px 3px,#ffbf83 1px,transparent 2px) 0 0/11px 8px,radial-gradient(ellipse at 4px 3px,#8bbcea 1.5px,transparent 2.5px) 0 0/13px 9px,repeating-linear-gradient(#24364b 0 6px,#101e31 6px 9px);border-bottom:3px solid #a9d2d3}
+.lights{height:65%;background:radial-gradient(ellipse at 5% 0%,#fff 0%,#fff9 1%,#c6f4ff21 12%,transparent 35%),radial-gradient(ellipse at 95% 0%,#fff 0%,#fff9 1%,#c6f4ff21 12%,transparent 35%)}
+.player{transform-style:preserve-3d;box-shadow:inset -4px 0 4px #0005,inset 2px 1px 2px #fff6}
+.player::before{transform:translateZ(3px);box-shadow:inset -3px -1px 2px #58362288}
+.player::after{content:"9";inset:3px 0 auto;background:none;color:white;text-align:center;font:bold 13px system-ui;z-index:1}
+.keeper::after{content:"1"}
+.sleeve{position:absolute;top:2px;width:7px;height:18px;border-radius:5px;transform-origin:50% 2px;background:linear-gradient(var(--kit) 50%,#c58b59 51%);box-shadow:inset -2px 0 2px #0004}
+.sleeve.left{left:-4px;transform:rotate(22deg)}.sleeve.right{right:-4px;transform:rotate(-22deg)}
+.keeper .sleeve{border-bottom:5px solid #fff4bc}
+@media(prefers-reduced-motion:no-preference){
+html:not(.reduce-motion) .play-shot .keeper .left{animation:reach .66s both;--reach:115deg}
+html:not(.reduce-motion) .play-shot .keeper .right{animation:reach .66s both;--reach:-115deg}
+html:not(.reduce-motion) .pitch.play-shot{animation:camera .7s ease-out}
+}
+@keyframes reach{35%{rotate:0deg}75%,100%{rotate:var(--reach)}}
+@keyframes camera{40%{transform:scale(1.013)}}
+/* Both save scenes use glove offsets in player pixels at every pitch width. */
+.pitch[data-action="attack-saved"] { --catch-offset: 18px; }
+.pitch[data-action="defense-saved"] { --catch-offset: -18px; }
+.pitch[data-action$="-saved"] {
+  --ball-x: calc(var(--keeper-x) + var(--catch-offset));
+  --ball-y: calc(var(--keeper-y) - 10px);
+}
+.pitch[data-action$="-saved"] .keeper .left { transform: rotate(155deg); }
+.pitch[data-action$="-saved"] .keeper .right { transform: rotate(-155deg); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .play-shot[data-action$="-saved"] .keeper .sleeve {
+    animation: gather-gloves 880ms ease-out both;
+  }
+  html:not(.reduce-motion) .play-shot[data-action$="-saved"] .keeper {
+    animation: catch-dive 880ms ease-out both;
+  }
+  html:not(.reduce-motion) .play-shot[data-action$="-saved"] .ball {
+    animation: catch-flight 880ms ease-out both;
+  }
+}
+@keyframes gather-gloves {
+  from { transform: rotate(0deg); }
+  68%, 100% { transform: rotate(var(--reach)); }
+}
+@keyframes catch-dive {
+  0% { left: 50%; top: 49%; transform: translate(-50%,-50%) scale(.84); }
+  20% { left: 50%; top: calc(49% + 3px); transform: translate(-50%,-50%) scale(.87,.76); }
+  68% { left: var(--keeper-x); top: calc(var(--keeper-y) - 3px); transform: translate(-50%,-50%) rotate(var(--keeper-tilt)) scale(.84); }
+  84%, 100% { left: var(--keeper-x); top: var(--keeper-y); transform: translate(-50%,-50%) rotate(var(--keeper-tilt)) scale(.84); }
+}
+@keyframes catch-flight {
+  0%, 18% { left: 52%; top: 77%; transform: translate(-50%,-50%); }
+  45% { left: calc((52% + var(--ball-x)) / 2); top: calc((77% + var(--ball-y)) / 2 - 5px); transform: translate(-50%,-50%) scale(.9) rotate(120deg); }
+  68%, 84%, 100% { left: var(--ball-x); transform: translate(-50%,-50%) scale(var(--ball-scale)) rotate(215deg); }
+  68% { top: calc(var(--ball-y) - 3px); }
+  84%, 100% { top: var(--ball-y); }
+}
+  :root{--bg:#080f1d;--panel:#101b2c;--line:#2b3d55;--ink:#f4f8ff;--muted:#aabbd1;--lime:#38bdf8;--gold:#fbbf24;--good:#4ade80;--bad:#fca5a5}
+  [hidden]{display:none!important}
+  body{min-height:100vh;background:radial-gradient(ellipse at 60% 0,#152942,transparent 55%),var(--bg)}
+  main{width:min(1280px,100%);padding:0 28px 42px}
+  .topbar{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);margin-bottom:28px}
+  .brand{display:flex;align-items:center;gap:12px;font-size:.85rem;font-weight:900;letter-spacing:.08em}
+  .brand-mark{display:grid;place-items:center;width:36px;height:38px;background:#153752;color:#8bddff;clip-path:polygon(50% 0,100% 17%,91% 76%,50% 100%,9% 76%,0 17%);font-size:.8rem}
+  .toolbar,.lobby-buttons,.match-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  button,select{background:#18293e;min-height:42px;padding:8px 13px}
+  button:hover:not(:disabled){background:#233c55}
+  .hero{isolation:isolate;position:relative;overflow:hidden;min-height:560px;display:grid;align-items:center;padding:clamp(24px,6vw,76px);border:1px solid #334b63;border-radius:22px;background:#112332}
+  .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080f1d 1%,#080f1dee 27%,#080f1d66 62%,#080f1d28),linear-gradient(0deg,#080f1d90,transparent 58%);pointer-events:none}
+  .hero-art{position:absolute;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 72% 29%,#3586ac66,transparent 45%),linear-gradient(#0b1729 0 34%,#112659 55%,#163c43 56%,#092121)}
+  .hero-art .stands{inset:20% -8% auto;height:36%;transform:skewY(-4deg);border-bottom:7px solid #87d4f0;background-color:#152945;box-shadow:0 0 28px #38bdf855}
+  .hero-art .field-lines{inset:49% -18% -80%;z-index:0;transform:perspective(360px) rotateX(38deg);background:repeating-linear-gradient(0deg,#16483b 0 11%,#235944 11% 22%);border:0}
+  .hero-art .field-lines::after{inset:10% 32% 40%;border:3px solid #b5d9d5}
+  .hero-art .goal{width:28%;height:27%;top:33%;left:74%;border-width:6px;box-shadow:0 18px 32px #0009}
+  .hero-art .lights{height:90%;background:radial-gradient(ellipse at 74% 20%,#e3f8ff 0 .6%,#7ed9ff88 2%,transparent 30%),radial-gradient(ellipse at 93% 32%,#f5fcff 0 .6%,#b6e9ff66 2%,transparent 32%)}
+  .hero-ball{position:absolute;left:70%;bottom:17%;font-size:clamp(70px,13vw,170px);filter:drop-shadow(8px 22px 14px #000b)}
+  .hero-copy{max-width:575px}
+  .eyebrow,.match-meta{color:#8bddff;font-size:.82rem;letter-spacing:.12em;font-weight:800}
+  .hero h1{font-family:"Arial Black",system-ui,sans-serif;font-size:clamp(3rem,8vw,7rem);line-height:.89;letter-spacing:-.075em;margin:18px 0 22px}
+  .hero h1 span{color:#7edbff}
+  .hero-copy p:not(.eyebrow){font-size:clamp(1rem,2vw,1.2rem);color:#d2e2f5;line-height:1.65;margin-bottom:22px}
+  .primary,#start,#next{background:#7edbff;color:#071827;border-color:#7edbff;font-weight:850}
+  .primary:hover:not(:disabled),#start:hover:not(:disabled),#next:hover:not(:disabled){background:#b7edff}
+  .layout{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px}
+  .match,.quiz{padding:16px;gap:14px;background:linear-gradient(145deg,#142235,#0e192a)}
+  .score{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .score div{padding:7px 2px;background:#080f1d;border-radius:9px}
+  .score dt{font-size:.8rem}
+  .pitch{height:clamp(295px,38vw,450px);background:linear-gradient(#0b1428 0 31%,#23604c 32%,#0a2e2b);border-color:#41687d}
+  .pitch .field-lines{background:repeating-linear-gradient(0deg,#215e49 0 13%,#2b7154 13% 26%)}
+  .pitch .stands{height:29%;border-bottom:4px solid #7194ac;box-shadow:0 8px 18px #081b31aa}
+  .pitch .lights{height:75%;background:conic-gradient(from 122deg at 9% 0,#c9f7ff35,transparent 24deg),conic-gradient(from 215deg at 91% 0,#c9f7ff35,transparent 24deg),radial-gradient(ellipse at 9% 1%,#fff 0 .7%,#c1eaff77 2%,transparent 24%),radial-gradient(ellipse at 91% 1%,#fff 0 .7%,#c1eaff77 2%,transparent 24%)}
+  .board{position:absolute;z-index:1;top:7%;left:50%;translate:-50%;padding:4px 10px;background:#0b1729;border:1px solid #4c7291;color:#c3edff;font-size:.7rem;font-weight:850;letter-spacing:.12em;white-space:nowrap}
+  .pitch .goal{box-shadow:0 12px 22px #061c2588,inset 0 -16px 20px #10253988}
+  .pitch .striker{--kit:#7edbff;--kit-trim:#2c7ba9}
+  .pitch .ball{font-size:clamp(19px,2.7vw,26px)}
+  .pitch[data-action$="-goal"] .ball{--ball-x:var(--goal-target,35%);--ball-y:var(--goal-height,36%)}
+  .pitch[data-action$="-goal"]{--keeper-x:var(--dive-target,61%);--keeper-tilt:var(--dive-tilt,57deg)}
+  .pitch[data-action$="-saved"]{--keeper-x:var(--save-target,50%);--keeper-tilt:var(--save-tilt,58deg);--catch-offset:var(--save-offset,18px)}
+  .pitch.play-shot[data-action$="-goal"] .goal{animation:net-ripple 450ms 440ms both}
+  .pitch.play-shot .striker{animation:approach-and-strike 540ms ease-out both}
+  .pitch.play-shot .striker .leg:last-child{animation:follow-through 360ms 130ms ease-out both}
+  .pitch.play-shot[data-action$="-saved"] .keeper{animation:catch-dive 880ms ease-out both}
+  @keyframes approach-and-strike{
+    0%{transform:translate(-110%,8%) rotate(-15deg) scale(1.15)}
+    22%{transform:translate(-68%,-26%) rotate(-8deg) scale(1.12)}
+    45%{transform:translate(-18%,-58%) rotate(13deg) scale(1.1)}
+    100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1.1)}
+  }
+  @keyframes net-ripple{25%{transform:translateX(-50%) scale(1.025,1.08)}65%{transform:translateX(-50%) scale(.995,.975)}}
+  .reduce-motion .pitch :is(.goal,.player,.leg){animation:none!important}
+  @media(prefers-reduced-motion:reduce){.pitch :is(.goal,.player,.leg){animation:none!important}}
+  #shot{background:#0a1625;border:1px solid #3b5977}
+  .kick-track{display:flex;gap:5px;list-style:none;padding:0;margin:0}
+  .kick-track li{flex:1;min-width:0;text-align:center;padding:3px 0;color:var(--muted);background:#0a1423;border:1px solid var(--line);border-radius:5px;font-weight:750;font-size:.8rem}
+  .kick-track [data-result="correct"]{color:var(--good);border-color:#297b54}
+  .kick-track [data-result="wrong"]{color:var(--bad);border-color:#9f4249}
+  #feedback[data-result="correct"]{color:var(--good)}
+  #feedback[data-result="wrong"]{color:var(--bad)}
+  .answers button{min-height:50px;align-items:center}
+  kbd{color:#9cdefb}
+  .result{padding:14px;background:#091526;border:1px solid #45647e;border-radius:10px}
+  .result[data-outcome="success"]{border-color:#b49446;color:#ffe4a0}
+  dialog{box-sizing:border-box;width:min(92vw,500px);color:var(--ink);background:#142235;border:1px solid #45647e;border-radius:15px;padding:22px}
+  dialog::backdrop{background:#040913b5}
+  dialog p{margin:12px 0;line-height:1.6;color:#d2e2f5}
+  dialog label{display:block;margin:14px 0}
+  .hub{width:min(94vw,720px);max-height:86vh;overflow:auto}
+  .hub-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+  .hub-head h2{font-size:1.35rem}
+  .hub-stats,.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+  .hub-card,.note,.badge{padding:12px;background:#0a1526;border:1px solid var(--line);border-radius:10px}
+  .hub-card strong{display:block;margin-bottom:4px;font-size:1.3rem;color:#9ce3ff}
+  .badge[data-earned="true"]{border-color:#a88839;color:#ffde87}
+  .hub-card span,.badge small{display:block;color:var(--muted);font-size:.85rem}
+  .analytics{display:grid;gap:8px;margin:12px 0}
+  .analytics div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(60px,1fr) minmax(78px,auto);gap:8px;align-items:center;font-size:.88rem}
+  meter{width:100%;accent-color:var(--good)}
+  .history{padding-left:1.25rem;display:grid;gap:7px;color:#d2e2f5}
+  .notes{display:grid;gap:9px}
+  .note summary{cursor:pointer;font-weight:700;line-height:1.5}
+  .note button{display:block;text-align:left;width:100%;margin:5px 0}
+  .note p{margin:7px 0;font-size:.9rem}
+  .note .mastered{color:var(--good)}
+  .result strong{font-size:1.14rem}
+  .result p{margin:6px 0;color:#d2e2f5;font-size:.9rem}
+  .result button{margin-top:7px}
+  input[type="range"]{width:100%;accent-color:#38bdf8}
+  @media(max-width:850px){.layout{grid-template-columns:1fr}.pitch{height:clamp(240px,54vw,380px)}}
+  @media(max-width:560px){main{padding-inline:14px}.topbar{margin-bottom:15px;min-height:62px}.hero{min-height:490px}.hero-art .goal{width:41%;left:73%}.hero-ball{bottom:12%;left:72%;opacity:.65}.match,.quiz{padding:12px}.toolbar button{min-height:36px;font-size:.82rem;padding:5px 7px}}
+  .result.champion{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(125deg,#40341a,#132236 65%)}
+  .result.champion::after{content:"";position:absolute;inset:-100% 0 0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 14% 30%,#fbbf24 2px,transparent 3px) 0 0/31px 42px,radial-gradient(ellipse at 80% 70%,#38bdf8 2px,transparent 3px) 0 0/47px 55px;opacity:.6}
+  @media(prefers-reduced-motion:no-preference){html:not(.reduce-motion) .result.champion::after{animation:confetti 2.2s ease-out both}
+  html:not(.reduce-motion) #new-badges:not(:empty){animation:badge-pop .5s ease-out}
+  html:not(.reduce-motion) .pitch.last-kick.play-shot .ball,html:not(.reduce-motion) .pitch.last-kick.play-shot .keeper{animation-duration:1s}}
+  @keyframes confetti{from{transform:translateY(-45%)}to{transform:translateY(45%);opacity:.12}}
+  @keyframes badge-pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">SP</span> SECURITY PENALTY</div>
+    <div class="toolbar"><button id="home" hidden>로비</button><button id="fullscreen" hidden>전체 화면</button><button id="settings-toggle">설정</button></div>
+  </div>
+  <section id="lobby" class="hero" aria-labelledby="lobby-title">
+    <div class="hero-art" aria-hidden="true"><div class="stands"></div><div class="field-lines"></div><div class="goal"></div><div class="lights"></div><span class="hero-ball">⚽</span></div>
+    <div class="hero-copy">
+      <p class="eyebrow">CYBER DEFENSE CHAMPIONSHIP</p>
+      <h1 id="lobby-title">SECURITY<br>PENALTY <span>2.0</span></h1>
+      <p>당신의 보안 지식이 경기의 승패를 결정한다.<br>공격수로 득점하거나 골키퍼로 팀을 지키세요.</p>
+      <div class="lobby-buttons"><button class="primary" id="enter">경기 준비</button><button id="train-enter">훈련 모드</button><button id="help-toggle">게임 방법</button><button data-hub="analysis">학습 기록</button><button data-hub="notes">오답노트</button><button data-hub="badges">업적</button></div>
+    </div>
+  </section>
+  <div class="layout" id="arena" hidden>
+    <section class="match" aria-label="승부차기 경기장">
+      <dl class="score">
+        <div><dt>진행</dt><dd id="progress">0 / 10</dd></div>
+        <div><dt id="score-label">내 득점</dt><dd id="score">0</dd></div>
+        <div><dt id="opponent-label">상대 선방</dt><dd id="opponent">0</dd></div>
+        <div><dt>남은 시간</dt><dd id="clock">75.0초</dd></div>
+      </dl>
+      <div id="pitch" class="pitch" aria-hidden="true">
+        <div class="stands"></div><div class="lights"></div><div class="field-lines"></div>
+        <div class="board" id="board">KICK 01 / 10</div><div class="goal"></div>
+        <div class="player keeper"><i class="sleeve left"></i><i class="sleeve right"></i><span class="leg"></span><span class="leg"></span></div>
+        <div class="player striker"><i class="sleeve left"></i><i class="sleeve right"></i><span class="leg"></span><span class="leg"></span></div>
+        <span class="ball">⚽</span>
+        <span id="shot">공격수 대기</span>
+      </div>
+      <ol class="kick-track" id="kick-track" aria-label="킥별 결과"></ol>
+      <p id="status" role="status">준비 · 시작을 누르세요.</p>
+      <div class="buttons"><button id="start" type="button">시작</button><button id="pause" type="button">일시정지</button></div>
+      <div class="settings">
+        <label class="field">역할<select id="mode"><option value="striker">공격수</option><option value="keeper">골키퍼</option><option value="championship">챔피언십</option><option value="training">훈련</option></select></label>
+        <label class="field">문제 난이도<select id="level"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
+        <label class="field">제한 시간<select id="limit"><option value="auto">난이도 기본값</option><option value="90">90초</option><option value="75">75초</option><option value="55">55초</option></select></label>
+        <label class="field" id="field-label" hidden>훈련 분야<select id="field"><option value="all">모든 분야</option></select></label><label class="field">출제 방식<select id="selection"><option value="standard">일반</option><option value="adaptive">취약 분야 우선</option><option value="review" hidden>오답 복습</option></select></label>
+      </div>
+      <p class="muted">이 설정의 최고 기록 <strong id="best">0</strong> / 10 · 이전 버전 기록 <strong id="legacy">0</strong> / 10</p>
+    </section>
+    <section class="quiz" aria-label="정보보안 문제">
+      <div class="match-meta"><span id="role-meta"></span><span id="level-meta"></span><span id="topic"></span><span id="combo"></span></div>
+      <h2 id="question">경기를 시작하면 문제가 나옵니다.</h2>
+      <div class="answers">
+        <button type="button" data-answer="0"><kbd>1</kbd><span>—</span></button>
+        <button type="button" data-answer="1"><kbd>2</kbd><span>—</span></button>
+        <button type="button" data-answer="2"><kbd>3</kbd><span>—</span></button>
+      </div>
+      <p id="feedback" aria-live="polite"></p>
+      <button id="next" hidden>다음 문제</button>
+      <div id="result" class="result" hidden><strong id="result-title"></strong><p id="result-details"></p><p id="new-badges"></p><button data-hub="round">이번 경기 분석</button><button data-hub="notes">오답노트</button></div>
+      <p class="rules">보기 버튼 또는 키보드 1·2·3으로 답하고, 해설을 읽은 뒤 다음 문제로 넘어가세요. 제한 시간 내 10문제를 풀어 7개 이상 맞히면 승리합니다.</p>
+    </section>
+  </div>
+  <dialog id="help"><h2>게임 방법</h2><p>공격수는 정답을 맞히면 득점하고, 골키퍼는 정답을 맞히면 상대 슛을 막습니다.</p><p>한 경기는 10문제입니다. 해설을 읽는 동안 시간은 멈추며, Enter 키로 다음 문제를 열 수 있습니다.</p><form method="dialog"><button>닫기</button></form></dialog>
+  <dialog id="settings-dialog"><h2>환경 설정</h2><label><input id="sound" type="checkbox"> 게임 효과음</label><label><input id="music" type="checkbox"> 로비 배경음</label><label>음량 <input id="volume" type="range" min="0" max="100" value="50"></label><label><input id="motion" type="checkbox"> 움직임 줄이기</label><button id="reset-data">로컬 기록 초기화</button><form method="dialog"><button>닫기</button></form></dialog>
+  <dialog class="hub" id="hub"><div class="hub-head"><h2 id="hub-title"></h2><form method="dialog"><button>닫기</button></form></div><div id="hub-content"></div></dialog>
+</main>
+<script>
+  const topics = {basics:"정보보안 기초",linux:"Linux 및 서버",network:"네트워크 보안",testing:"침투 테스트 개념",access:"Zero Trust 및 접근통제",containers:"가상화 및 Docker",crypto:"암호화 및 시스템 보안",monitoring:"SIEM·SOAR·Wazuh·Shuffle",incident:"로그 분석 및 침해 대응",ai:"AI 및 정보보안"};
+  const bank={easy:[],normal:[],hard:[]};
+  const levels=Object.keys(bank);
+  const metadata=new WeakMap();
+  const questionsById=new Map();
+  const questionRows=[
+    ["basics","easy","개념","성적표를 담당 교사만 열람하게 하는 보안 목표는?","기밀성","가용성","처리량","기밀성은 권한 없는 사람에게 정보가 공개되지 않게 하는 성질입니다.","기밀성","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","easy","개념","제출한 보고서가 허가 없이 바뀌지 않았다는 보안 목표는?","무결성","익명성","가용성","무결성은 정보의 무단 변경이나 훼손을 방지하는 성질입니다.","무결성","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","easy","개념","재난 중에도 예약 시스템을 이용할 수 있게 하는 목표는?","가용성","기밀성","부인 방지","필요할 때 서비스를 사용할 수 있어야 가용성이 유지됩니다.","가용성","https://csrc.nist.gov/glossary/term/availability"],
+    ["basics","easy","실무","IT 지원팀이라는 메시지가 로그인 코드를 요구한다. 어떻게 확인할까?","평소 사용하던 지원 창구로 별도 문의한다","메시지에 적힌 연락처만 믿는다","코드 일부를 먼저 보낸다","인증 코드는 계정 접근에 쓰입니다. 독립된 공식 채널로 요청을 확인하세요.","피싱","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","easy","실무","브라우저 업데이트를 알리는 낯선 광고가 떴다. 신뢰할 경로는?","브라우저 자체 업데이트 메뉴","광고의 설치 파일","댓글에 달린 미러 링크","제품에 내장된 업데이트 경로를 사용하면 가짜 설치 파일을 피하기 쉽습니다.","업데이트","https://support.google.com/chrome/answer/95414"],
+    ["basics","easy","실무","공용 PC에서 자료를 출력했다. 자리를 떠나기 전에 할 일은?","로그아웃하고 내려받은 사본과 출력물을 확인한다","화면 밝기를 낮춘다","계정을 즐겨찾기에 추가한다","로그인 세션과 남은 파일, 종이 출력물은 각각 다른 정보 노출 경로입니다.","공용 PC","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","easy","해석","공유 설정이 access=anyone_with_link, role=viewer이다. 누가 읽을 수 있나?","링크를 가진 사람","파일 소유자만","초대된 편집자만","보기 권한은 편집을 제한하지만 링크 소지자의 열람은 허용합니다.","공유","https://support.google.com/drive/answer/2494822"],
+    ["basics","easy","해석","교육용 설정에서 backup_enabled=false이다. 직접 알 수 있는 사실은?","해당 백업 기능이 꺼져 있다","모든 복구본이 삭제됐다","복원이 성공했다","설정 한 줄은 해당 기능 상태만 보여 줍니다. 별도 복구본 유무는 따로 확인합니다.","백업","https://json-schema.org/understanding-json-schema/reference/boolean"],
+    ["basics","easy","분석","낯선 기기의 로그인 알림이 왔지만 접속 성공 여부는 표시되지 않았다. 먼저 볼 기록은?","공식 계정의 최근 인증 활동","프로필 이미지 변경 횟수","배터리 사용량","공식 활동 기록으로 시각과 기기, 로그인 결과를 확인해야 대응 대상을 좁힐 수 있습니다.","인증 기록","https://support.google.com/accounts/answer/3067630"],
+    ["basics","easy","대응","분실한 노트북에 업무 세션이 남아 있다. 첫 대응은?","분실을 신고하고 해당 기기 세션을 회수한다","비밀번호 힌트를 기기에 보낸다","다음 정기 점검까지 기다린다","조기 신고와 세션 회수는 기기 습득자가 업무 서비스에 접근할 기회를 줄입니다.","분실","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","개념","설계에서 예방 통제에 해당하는 사례는?","권한 없는 쓰기 요청 거부","사후 감사 보고서 작성","삭제된 파일 복원","예방 통제는 사건 발생 전에 위험한 동작을 제한합니다.","예방 통제","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","개념","사고 이후 정상 상태를 되찾게 하는 통제는?","검증된 백업 복원","입구 출입 확인","설정 변경 경보","복원은 손상된 서비스나 데이터를 정상 상태로 되돌리는 교정 활동입니다.","복원","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","개념","서비스 자산 목록에 담당자를 적는 실무적 이유는?","변경 승인과 사고 연락 책임을 확인하려고","모든 자산에 같은 위험 등급을 주려고","자산 감가상각을 없애려고","소유자 정보는 의사결정과 후속 조치의 책임 소재를 분명히 합니다.","자산 관리","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=51"],
+    ["basics","normal","실무","외부 강의 자료에 실제 고객 목록 일부가 필요하다고 한다. 교육 목적에 가장 적합한 자료는?","구조만 닮은 가상 고객 데이터","이름만 숨긴 원본 전체","실제 연락처가 있는 과거 목록","교육 목표를 충족하는 합성 데이터는 실제 고객 정보의 불필요한 노출을 줄입니다.","데이터 최소화","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","실무","하나의 비밀번호가 유출됐다. 같은 값을 쓰는 다른 서비스에는?","서비스마다 서로 다른 값으로 바꾼다","모든 서비스에 새 공통값 하나를 쓴다","유출된 서비스만 로그아웃한다","재사용된 비밀번호는 다른 계정까지 위험하게 합니다. 고유한 값이 연쇄 피해를 줄입니다.","비밀번호 재사용","https://www.cisa.gov/secure-our-world/use-strong-passwords"],
+    ["basics","normal","실무","공급업체와 공유한 파일의 열람 기간이 끝났다. 적절한 조치는?","공유 권한을 회수하고 남은 공유 대상을 점검한다","파일 이름만 변경한다","공유 주소를 메신저에서만 삭제한다","메시지 삭제나 이름 변경만으로 이미 부여된 권한이 없어지지는 않습니다.","권한 회수","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","해석","교육용 정책 retention_days=30은 일반적으로 무엇을 정하는가?","데이터 보관 기간","최소 비밀번호 길이","계정당 장치 수","보존 일수는 자료를 얼마나 오래 유지할지 정하는 정책 값입니다.","보존 정책","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","해석","복구 계획에 RTO=4h가 적혀 있다. 뜻은?","중단 후 복구까지 목표 시간은 4시간","최근 4시간 변경은 무조건 보존","백업은 4시간 후 모두 삭제","RTO는 서비스 복구 시간 목표이며, 어느 시점까지 데이터가 복구되는지는 RPO로 표현합니다.","RTO","https://csrc.nist.gov/glossary/term/recovery_time_objective"],
+    ["basics","normal","분석","백업 대시보드는 매일 성공이지만 복원 시험에서 암호화 키가 없어 실패했다. 어떤 문제가 드러났나?","백업 생성과 실제 복구 가능성 사이의 차이","모든 백업 파일의 크기 오류","백업 일정 자체가 실행되지 않음","복구에는 파일뿐 아니라 키와 권한, 절차가 필요합니다. 복원 시험이 이 의존성을 드러냅니다.","복구 의존성","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","normal","대응","공개 링크에 내부 자료가 잘못 올라갔다. 가장 적절한 조합은?","공개 접근을 제한하고 접근 기록을 보존해 담당자에게 보고한다","파일 이름만 바꾸고 종료한다","기록을 지우고 같은 링크를 다시 배포한다","노출 제한과 영향 범위 파악을 함께 진행해야 후속 대응을 결정할 수 있습니다.","정보 노출","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","개념","위험 처리 후에도 남는 위험을 무엇이라 하는가?","잔여 위험","초기 비용","서비스 가동률","통제는 위험을 줄일 수 있지만 완전히 제거하지 못할 수 있습니다.","잔여 위험","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","개념","한 결제 담당자가 지급 요청과 최종 승인을 모두 하지 않도록 한 설계는?","직무 분리","단일 인증","보존 기간 단축","서로 충돌하는 권한을 나누면 개인 한 명의 오류나 악용이 최종 처리까지 이어지기 어렵습니다.","직무 분리","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","개념","다중 요소 인증에서 서로 다른 요소를 조합한 예는?","비밀번호와 보안 키","비밀번호와 보안 질문","PIN과 또 다른 PIN","비밀번호는 지식 요소이고 물리적 보안 키는 소유 요소입니다. 같은 종류 두 개는 요소 종류가 늘지 않습니다.","인증 요소","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","실무","서비스 중단을 줄이려고 이중화했지만 두 인스턴스가 하나의 전원에 의존한다. 무엇을 개선할까?","공통 장애 지점을 찾아 전원 경로를 분리한다","인스턴스 표시 이름만 분리한다","동일 전원에 인스턴스를 하나 더 둔다","서로 다른 서버도 같은 전원 장애로 동시에 멈출 수 있습니다. 독립적인 경로가 필요합니다.","공통 종속성","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","실무","데이터 삭제 요청을 처리하면서 법적 보존 지시가 적용된 기록을 발견했다. 적절한 절차는?","보존 범위와 의무를 담당자와 확인한 뒤 승인 절차에 따른다","관련 저장소 전체를 즉시 비운다","모든 자료의 보관 기간을 무기한 연장한다","충돌하는 의무의 범위를 확인하고 결정 근거를 남겨야 필요한 자료를 보호할 수 있습니다.","보존 예외","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","해석","복구 계획에 RPO=15min이라고 적혀 있다. 어떤 수치를 시험해야 할까?","복구된 마지막 데이터와 장애 시점의 간격","전원 투입에서 로그인 화면까지 시간","감사 기록 파일의 총크기","RPO는 장애 시 감수하는 데이터 손실 시간을 나타냅니다. 복구 시점의 데이터 최신성으로 확인합니다.","RPO","https://csrc.nist.gov/glossary/term/recovery_point_objective"],
+    ["basics","hard","해석","정책에서 export=allow if classification=public이다. internal 자료의 공개 반출 허용 근거가 되는가?","이 조건만으로는 허용되지 않는다","암호화하면 무조건 허용된다","파일이 작으면 허용된다","public 등급을 요구하는 조건에 internal 자료는 맞지 않습니다. 다른 승인이나 규칙을 확인해야 합니다.","데이터 분류","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","분석","지난달 사고가 2건, 이번 달 4건인데 수집 장비 수가 열 배 늘었다. 타당한 비교는?","수집 범위와 자산 수를 함께 반영한다","위험이 정확히 두 배가 됐다고 판단한다","늘어난 사고 네 건을 전부 오탐 처리한다","관찰 대상과 수집률이 달라지면 단순 건수만으로 발생률 변화를 판단하기 어렵습니다.","측정 지표","https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-55v1.pdf#page=25"],
+    ["basics","hard","분석","복구 시험에서 앱은 20분 만에 떴지만 사용자가 주문할 수 있게 된 시점은 2시간 뒤였다. 주문 서비스의 복구는 언제인가?","사용자 주문 기능이 복구된 2시간 뒤","프로세스가 뜬 20분 뒤","서버 전원을 켠 순간","업무 복구 기준에는 사용자 작업과 연계 서비스가 포함됩니다. 프로세스 실행만으로는 부족합니다.","복구 검증","https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"],
+    ["basics","hard","대응","암호화 피해로 운영 파일이 훼손됐고 백업 서버도 같은 관리자 계정을 쓴다. 복구 순서는?","영향 범위와 백업 무결성을 확인하고 격리된 환경에서 복원을 검증한다","첫 백업을 즉시 운영망에 덮어쓴다","기존 관리자 세션을 모든 복구 서버에 복제한다","공유 계정 때문에 백업도 영향을 받았을 수 있습니다. 검증된 복구본과 접근 경로를 확보합니다.","재해 복구","https://www.cisa.gov/stopransomware/ransomware-guide#:~:text=Regularly%20test"],
+    ["linux","easy","개념","Linux 경로에서 맨 앞의 / 는 무엇을 가리키나?","파일시스템 루트","현재 사용자 홈","직전 작업 폴더","절대 경로는 루트 디렉터리에서 시작합니다. 홈은 사용자마다 다를 수 있습니다.","절대 경로","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","개념","권한 표기 rwx에서 w가 나타내는 권한은?","쓰기","읽기","실행","일반 파일의 쓰기 권한은 해당 내용을 바꿀 수 있는 권한입니다.","권한 비트","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","개념","심볼릭 링크는 무엇을 저장하는가?","대상으로 해석할 경로","대상 파일의 완전한 사본","대상 사용자의 비밀번호","심볼릭 링크를 열면 저장된 경로를 따라 대상을 찾습니다.","심볼릭 링크","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","실무","현재 셸이 어느 디렉터리에 있는지 확인하려면?","pwd","whoami","date","pwd는 현재 작업 디렉터리 경로를 출력합니다.","pwd","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","실무","서버에 로그인한 뒤 현재 유효 사용자 이름을 확인하려면?","whoami","uname -m","hostname","whoami는 유효 사용자 ID에 대응하는 이름을 출력합니다.","whoami","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","실무","숨김 파일까지 포함해 디렉터리 목록을 조회하려면?","ls -a","ls -d .","pwd","ls의 -a 옵션은 점으로 시작하는 이름도 목록에 포함합니다.","ls","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","해석","id 출력에 uid=1001(learner)가 보인다. 1001이 뜻하는 것은?","해당 사용자의 숫자 ID","열려 있는 파일 수","홈 디렉터리 크기","uid는 커널이 사용자를 식별하는 숫자입니다.","UID","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","해석","ls -l의 첫 글자가 d인 항목은?","디렉터리","일반 파일","심볼릭 링크","긴 형식 목록의 첫 문자는 파일 종류를 나타냅니다. d는 디렉터리입니다.","파일 종류","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","분석","교육 서버에서 df 결과 /data의 Use%가 99%다. 우선 해석은?","해당 파일시스템 공간이 거의 찼다","CPU 사용률이 99%다","사용자의 99%가 로그인했다","df는 파일시스템의 디스크 공간 사용량을 표시합니다.","디스크 공간","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","easy","대응","공유 PC에서 개인 서버 키 파일이 다른 사용자에게 읽히는 것을 발견했다. 적절한 조치는?","권한을 제한하고 노출 가능성을 평가해 필요하면 키를 교체한다","파일 이름만 바꾼다","서버 주소만 북마크에서 숨긴다","권한 수정은 이후 접근을 줄이지만 이미 복사된 키에는 별도 교체 조치가 필요합니다.","키 파일","https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html#92-remediation"],
+    ["linux","normal","개념","일반 파일의 소유자·그룹·그 외 권한은 각각 어떤 순서로 표시되나?","소유자 다음 그룹 다음 그 외","그 외 다음 그룹 다음 소유자","그룹 다음 소유자 다음 그 외","ls -l의 권한 세 묶음은 소유자, 그룹, 나머지 사용자 순서입니다.","소유권","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","개념","디렉터리의 실행 권한은 어떤 효과가 있는가?","알고 있는 이름을 통해 내부 항목을 탐색할 수 있다","내부 모든 파일 내용을 수정한다","디렉터리 목록을 무조건 읽는다","디렉터리의 x는 경로 탐색 권한입니다. 이름 목록을 읽는 r과 구분합니다.","디렉터리 탐색","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","개념","하드 링크 두 개가 같은 일반 파일을 가리킨다. 공유하는 대상은?","같은 파일시스템의 동일 inode","서로 독립된 데이터 사본","같은 이름 문자열만","하드 링크는 같은 파일에 이름을 추가합니다. 한 경로에서 수정한 내용은 다른 이름으로도 보입니다.","하드 링크","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","실무","서비스가 파일 소유권을 기대대로 받았는지 숫자 UID·GID로 보고 싶다. 적합한 조회는?","ls -ln","ls -t","wc -l","긴 형식 목록에 -n을 더하면 이름 대신 숫자 소유자와 그룹 ID를 확인할 수 있습니다.","GID","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","실무","큰 로그에서 마지막 20줄만 읽고 싶다. 어떤 명령이 맞나?","tail -n 20 app.log","head -n 20 app.log","wc -c app.log","tail은 끝부분, head는 앞부분을 읽고 wc -c는 바이트 수를 셉니다.","tail","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","실무","다운로드 파일의 공식 SHA-256 값과 비교할 때 사용할 도구는?","sha256sum","du","basename","sha256sum으로 파일의 다이제스트를 계산한 뒤 신뢰하는 경로로 받은 값과 대조합니다.","SHA-256","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","해석","권한 -rw-r-----에서 파일의 그룹 사용자가 가진 일반 권한은?","읽기만 가능","읽기와 쓰기","읽기와 실행","두 번째 세 자리 r--는 그룹에 읽기만 허용함을 뜻합니다.","그룹 권한","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","해석","date -u 출력에 03:00 UTC가 보인다. 같은 순간 한국 표준시는?","12:00","03:00","18:00","한국 표준시는 UTC보다 9시간 빠릅니다. 로그를 맞출 때 같은 시간 기준으로 변환합니다.","UTC","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","분석","ls -l은 심볼릭 링크 이름을 보여 주지만 링크를 열면 No such file이 나온다. 가능한 설명은?","링크 대상 경로가 사라졌다","링크 자체가 반드시 사라졌다","파일 내용이 반드시 비어 있다","링크와 대상은 별도 항목이므로 링크 이름이 남아 있어도 대상은 없을 수 있습니다.","끊어진 링크","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","normal","대응","서비스 계정이 새 설정 파일을 읽지 못한다. 첫 점검으로 적절한 것은?","실행 계정과 파일·상위 경로의 접근 권한을 확인한다","서버의 모든 파일을 전체 쓰기로 바꾼다","서비스를 영구히 root로 실행한다","파일 읽기와 상위 디렉터리 탐색 권한을 각각 확인하면 필요한 범위만 수정할 수 있습니다.","최소 권한","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","개념","Linux 파일시스템의 inode 번호만으로 서로 다른 마운트의 파일을 구별할 수 있는가?","장치 또는 파일시스템 식별 정보도 필요하다","모든 시스템에서 inode 번호가 전역 고유하다","UID만 추가하면 항상 충분하다","inode 번호는 해당 파일시스템 안에서 의미를 가집니다. 다른 파일시스템에는 같은 번호가 있을 수 있습니다.","inode","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","개념","기본 ACL이 없는 디렉터리에서 umask는 새 파일 권한에 어떻게 적용되는가?","생성 요청 모드에서 지정 비트를 제거한다","파일에 지정 비트를 항상 더한다","이미 존재하는 파일 권한을 변경한다","umask는 생성 시 요청된 권한을 제한합니다. 기존 파일에 소급 적용되지 않습니다.","umask","https://man7.org/linux/man-pages/man2/umask.2.html#DESCRIPTION"],
+    ["linux","hard","개념","공유 디렉터리의 sticky bit가 추가하는 보호는?","항목 삭제·이름 변경 주체를 소유자 등으로 제한한다","내부 파일 내용을 전부 암호화한다","파일 읽기를 소유자에게만 허용한다","쓰기 가능한 공유 디렉터리에서 다른 사람이 소유한 항목 삭제를 제한하는 용도입니다.","sticky bit","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","실무","작은 파일이 매우 많아 새 파일 생성이 실패하지만 용량은 남았다. 먼저 확인할 명령은?","df -i","du -h --max-depth=0 .","date -u","블록 여유와 inode 여유는 다릅니다. df -i로 파일시스템의 inode 사용 현황을 봅니다.","inode 고갈","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","실무","보관 파일의 시각·소유권 등 메타데이터를 검토할 때 적절한 도구는?","stat","cat","wc -w","stat는 파일 크기와 권한, 식별자, 타임스탬프를 보여 줍니다. 내용을 출력하는 cat과 목적이 다릅니다.","stat","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","해석","기본 ACL이 없고 요청 모드가 0666, umask가 0027이다. 생성 권한은?","0640","0666","0750","그룹 쓰기와 그 외 사용자 권한을 제거하면 소유자 rw와 그룹 r가 남습니다.","생성 권한","https://man7.org/linux/man-pages/man2/umask.2.html#DESCRIPTION"],
+    ["linux","hard","해석","ls -li에서 이름 A와 B의 inode가 같고 같은 파일시스템에 있다. 일반 파일 두 이름의 관계는?","동일 파일의 하드 링크","내용이 우연히 같은 독립 파일","반드시 상대 경로 심볼릭 링크","같은 파일시스템에서 동일 inode를 가리키는 두 일반 파일 이름은 같은 파일에 대한 디렉터리 항목입니다.","파일 식별","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","분석","서비스 로그 시각은 같은데 stat에서 mtime만 다르다. 이 데이터만으로 무엇을 말할 수 있나?","파일의 내용 수정 시각 기록이 다르다","수정한 계정의 신원을 확정했다","악성 변경이 입증됐다","mtime은 내용 수정 시각 정보입니다. 누가 왜 수정했는지는 감사 기록 등 다른 증거가 필요합니다.","mtime","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","분석","디렉터리 목록은 보이지만 내부 파일을 열 때 Permission denied가 난다. ACL 없이 부모 디렉터리에 r만 있고 x가 없다. 설명은?","항목 이름을 읽어도 경로 탐색이 막힐 수 있다","r가 있으므로 모든 경로 접근이 보장된다","디렉터리 크기가 0이기 때문이다","목록 조회와 해당 이름을 이용한 파일 접근에는 서로 다른 디렉터리 권한이 필요합니다.","경로 권한","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["linux","hard","대응","공유 디렉터리에서 정상 자료가 여러 이름으로 남아 있다. 보존 정책에 따라 정리하기 전 확인할 것은?","링크 수와 inode, 백업·보존 요건","가장 긴 이름인지 여부","그룹 이름 글자 수","한 이름을 지워도 다른 하드 링크가 남을 수 있습니다. 같은 데이터를 가리키는 범위를 먼저 확인합니다.","링크 수","https://www.gnu.org/software/coreutils/manual/html_node/index.html"],
+    ["network","easy","개념","DNS에서 A 레코드는 도메인 이름에 어떤 값을 연결하는가?","IPv4 주소","메일 서버 우선순위","암호화 키 길이","A 레코드는 호스트의 IPv4 주소를 담습니다. 메일 교환기는 MX 레코드로 나타냅니다.","A 레코드","https://www.rfc-editor.org/rfc/rfc1035"],
+    ["network","easy","개념","네트워크에서 DHCP의 대표적인 역할은?","클라이언트에 IP 설정을 임대한다","모든 웹페이지의 내용을 암호화한다","사용자 파일을 백업한다","DHCP는 주소와 관련 네트워크 설정을 자동으로 제공할 수 있습니다.","DHCP","https://www.rfc-editor.org/rfc/rfc2131"],
+    ["network","easy","개념","TCP 포트 번호는 주로 무엇을 구분하는 데 쓰이나?","호스트 안의 통신 종단점","케이블 길이","컴퓨터 제조 연도","주소와 포트 등으로 연결 종단점을 식별합니다. 포트만으로 실제 애플리케이션 정체를 보장하지는 않습니다.","포트","https://www.rfc-editor.org/rfc/rfc9293"],
+    ["network","easy","실무","웹 주소를 입력했더니 인증서 이름이 맞지 않는다는 경고가 떴다. 안전한 선택은?","민감한 입력을 중단하고 알려진 공식 주소를 확인한다","인증서 경고를 무조건 무시한다","메신저로 비밀번호를 대신 전달한다","이름 검증은 연결 상대가 의도한 서비스인지 판단하는 절차입니다.","이름 검증","https://www.rfc-editor.org/rfc/rfc9525.html#section-6.6"],
+    ["network","easy","실무","교육용 방화벽에서 승인된 수업 서버의 웹 접속만 허용하려 한다. 적절한 범위는?","해당 대상과 필요한 서비스만 지정","모든 목적지와 모든 서비스","반대 방향 관리 접속까지 일괄 허용","통신에 필요한 대상과 서비스 범위를 좁히면 불필요한 노출을 줄입니다.","방화벽","https://csrc.nist.gov/pubs/sp/800/41/r1/final"],
+    ["network","easy","실무","가상 서버가 이름으로만 접속되지 않고 같은 서비스가 IP로는 응답한다. 먼저 확인할 것은?","이름 해석 결과와 DNS 설정","화면 배율","백업의 보관 일수","IP 경로가 동작해도 이름 해석 경로에 문제가 있을 수 있습니다.","이름 해석","https://www.rfc-editor.org/rfc/rfc1035"],
+    ["network","easy","해석","교육용 DNS 응답에 web.example. IN A 192.0.2.20이 있다. 가리키는 주소는?","192.0.2.20","web.example이라는 IP 네트워크 번호","모든 IPv6 주소","A 레코드의 데이터 부분이 해당 이름에 연결된 IPv4 주소입니다.","DNS 응답","https://www.rfc-editor.org/rfc/rfc1035"],
+    ["network","easy","해석","교육용 기록에 transport=UDP dst_port=53이 나온다. 이 줄에서 확실한 것은?","UDP의 목적지 포트가 53이다","정상 DNS 응답이 완료됐다","통신 내용이 암호화됐다","헤더 값만으로 요청 성공이나 데이터의 실제 내용을 확정할 수 없습니다.","UDP","https://www.rfc-editor.org/rfc/rfc768"],
+    ["network","easy","분석","교육용 방화벽 이벤트가 action=deny, dst=192.0.2.10이다. 확인 가능한 사실은?","해당 목적지 방향 트래픽이 해당 장비에서 거부됐다","목적지에 계정이 생성됐다","목적지에서 파일이 실행됐다","차단 기록은 정책 적용 결과를 나타냅니다. 대상 호스트의 활동 증거는 별도로 필요합니다.","차단 이벤트","https://csrc.nist.gov/pubs/sp/800/41/r1/final"],
+    ["network","easy","대응","게스트 Wi-Fi와 업무 서버가 같은 접근 범위에 있음을 발견했다. 적절한 조치는?","업무 영향 확인 후 망을 분리하고 필요한 통신만 허용한다","모든 이용자에게 관리자 계정을 준다","게스트 이름만 바꾼다","분리된 네트워크 사이에 접근 정책을 적용하면 게스트의 불필요한 업무 접근을 제한할 수 있습니다.","망 분리","https://csrc.nist.gov/pubs/sp/800/41/r1/final"],
+    ["network","normal","개념","DNS 캐시의 TTL이 설명하는 것은?","해당 응답을 일반적으로 캐시할 수 있는 시간","도메인 소유권의 만료 날짜","패킷 최대 바이트 수","DNS TTL은 캐시 유효 시간과 관련된 값입니다. 등록 기간과는 별도입니다.","TTL","https://www.rfc-editor.org/rfc/rfc1035.html#section-3.2.1"],
+    ["network","normal","개념","HTTPS에서 정상적으로 검증된 TLS 연결이 제공하는 것은?","전송 중 기밀성과 무결성 등","웹 운영자의 모든 주장에 대한 보증","서버 내부 파일의 영구 백업","TLS는 통신 채널을 보호합니다. 페이지 내용의 사실성까지 검증하지 않습니다.","TLS","https://www.rfc-editor.org/rfc/rfc8446"],
+    ["network","normal","개념","IPv4에서 /24 접두사는 무엇을 뜻하는가?","앞 24비트가 네트워크 접두사","한 패킷의 길이가 24바이트","주소가 24개만 존재","CIDR 표기에서 슬래시 뒤 숫자는 접두사 비트 수입니다.","CIDR","https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1"],
+    ["network","normal","실무","도메인의 IPv6 주소 레코드를 따로 살펴보려 한다. 어떤 유형을 조회해야 하나?","AAAA","PTR","MX","AAAA는 IPv6 주소를 담습니다. PTR은 역방향 이름 연결 등에 쓰입니다.","AAAA","https://www.rfc-editor.org/rfc/rfc3596"],
+    ["network","normal","실무","메일 목적지 도메인의 수신 서버를 조사할 때 우선 볼 DNS 유형은?","MX","CNAME만","SOA의 일련번호만","MX는 메일 교환기와 선호도 값을 지정합니다. 주소 레코드와 역할이 다릅니다.","MX","https://www.rfc-editor.org/rfc/rfc1035.html#section-3.3.9"],
+    ["network","normal","해석","DNS 기록 app.example. CNAME service.example.이 의미하는 것은?","app.example이 service.example의 별칭이다","두 이름이 별도 비밀번호를 공유한다","모든 패킷을 차단한다","CNAME은 별칭에서 정규 이름으로의 관계를 표현합니다.","CNAME","https://www.rfc-editor.org/rfc/rfc1035"],
+    ["network","normal","해석","가상 TCP 기록에서 SYN, SYN-ACK, ACK가 순서대로 보였다. 무엇과 일치하는가?","일반적인 TCP 연결 설정","DNS 도메인 갱신","TLS 인증서 검증 완료","세 TCP 메시지는 연결 설정과 일치하지만 이후 애플리케이션 단계의 성공까지 보여 주지는 않습니다.","TCP 연결","https://www.rfc-editor.org/rfc/rfc9293"],
+    ["network","normal","분석","가상 웹 로그에서 GET /notice가 404를 반환했다. 이것이 뜻하는 것은?","해당 요청의 대상 리소스를 찾지 못했거나 공개하지 않았다","DNS 조회가 반드시 실패했다","서버 인증서가 만료됐다","404는 HTTP 응답입니다. 대상이 없거나 서버가 존재 공개를 원하지 않을 때 사용할 수 있습니다.","HTTP 404","https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.5"],
+    ["network","normal","분석","교육용 DNS 응답에서 NXDOMAIN이 왔고 네트워크 연결 자체는 정상이다. 의미는?","질의한 이름이 존재하지 않는다는 응답","반드시 DNS 서버에 도달하지 못함","모든 주소 레코드의 TTL이 0임","NXDOMAIN은 이름 오류를 나타내는 DNS 응답입니다. 응답 자체가 없는 시간 초과와 다릅니다.","NXDOMAIN","https://www.rfc-editor.org/rfc/rfc1035"],
+    ["network","normal","대응","업무 서비스 방화벽 규칙 변경 직후 정상 접속이 끊겼다. 적절한 순서는?","변경 내역과 차단 기록을 대조하고 승인된 복구 절차를 따른다","모든 정책을 영구 삭제한다","원인 확인 없이 모든 장비 로그를 비운다","영향받은 경로와 정책을 찾아 필요한 변경만 되돌리면 추가 노출을 줄일 수 있습니다.","정책 복구","https://csrc.nist.gov/pubs/sp/800/41/r1/final"],
+    ["network","hard","개념","IPv6 링크 로컬 주소가 주로 사용되는 범위는?","같은 링크 내부","공용 인터넷 전체","모든 조직의 사설망 간","링크 로컬 주소는 개별 링크 범위에서 사용되며 라우터가 다른 링크로 전달하지 않습니다.","링크 로컬","https://www.rfc-editor.org/rfc/rfc4291.html#section-2.5.6"],
+    ["network","hard","개념","DNSSEC 검증의 주된 목표는?","DNS 데이터 출처 인증과 무결성 검증","모든 DNS 질의 이름의 기밀성","클라이언트 OS 업데이트 보장","DNSSEC 서명 검증은 레코드의 인증과 무결성에 초점을 맞춥니다. 질의를 숨기지는 않습니다.","DNSSEC","https://www.rfc-editor.org/rfc/rfc4033"],
+    ["network","hard","개념","TCP 재전송이 제공하려는 성질은?","손실이 있는 경로에서의 신뢰성 있는 바이트 스트림","패킷 내용의 기밀성","상대 사용자 신원 인증","TCP는 확인 응답과 재전송 등으로 신뢰성 있게 데이터를 전달하지만 암호화는 별도입니다.","재전송","https://www.rfc-editor.org/rfc/rfc9293"],
+    ["network","hard","실무","웹 접속 상태를 계층별로 진단한다. DNS는 성공하지만 TLS 검증에서 멈춘다. 확인 대상은?","인증서의 이름·신뢰 경로·유효 기간","DNS 레코드만 무한 갱신","HTTP 본문만 압축","서버 이름이 해석된 후 TLS 검증에 실패했다면 해당 단계의 인증서와 신뢰 정보를 점검해야 합니다.","인증서 검증","https://www.rfc-editor.org/rfc/rfc5280"],
+    ["network","hard","실무","외부에서 실제 클라이언트 IP를 전달하는 헤더를 서버가 기록한다. 경유 프록시만 신뢰하려면?","신뢰할 프록시와 헤더 설정 주체를 명시적으로 제한한다","사용자가 보낸 모든 헤더를 신원 증거로 채택한다","헤더 값 길이만 검사한다","경로가 검증되지 않은 전달 헤더는 클라이언트가 임의 입력할 수 있어 신뢰 경계를 정해야 합니다.","전달 헤더","https://www.rfc-editor.org/rfc/rfc7239"],
+    ["network","hard","해석","192.0.2.64/26은 어느 IPv4 주소 범위를 포함하는가?","192.0.2.64~192.0.2.127","192.0.2.64~192.0.2.255","192.0.2.0~192.0.2.63","/26은 마지막 6비트가 가변이므로 시작 주소부터 총 64개의 주소를 포함합니다.","서브넷","https://www.rfc-editor.org/rfc/rfc4632.html#section-3.1"],
+    ["network","hard","해석","HTTP 응답 503과 Retry-After: 120이 함께 있다. 서버의 안내는?","일시적으로 처리하기 어려워 120초 뒤 재시도하라는 뜻","리소스가 120일 뒤 영구 삭제된다는 뜻","브라우저가 120개의 연결을 더 열어야 한다는 뜻","Retry-After의 정수 값은 초 단위 대기 안내입니다. 503은 일시적인 서비스 불가를 나타냅니다.","HTTP 503","https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3"],
+    ["network","hard","분석","두 가상 클라이언트가 공유 공인 IPv4로 나타났다. 공인 주소 하나로 사용자 개인을 식별할 수 있는가?","포트·시각·변환 기록 등 추가 근거가 필요하다","두 요청은 반드시 같은 사람이다","공인 주소를 해시하면 개인이 드러난다","주소·포트 변환으로 여러 단말이 공인 주소를 공유할 수 있습니다. 주소 하나만으로 신원을 단정하지 않습니다.","NAPT","https://www.rfc-editor.org/rfc/rfc3022"],
+    ["network","hard","분석","가상 캡처에서 서버의 TCP ACK는 보이지만 애플리케이션 오류 응답이 뒤따랐다. 올바른 해석은?","전송 계층 수신과 업무 처리 성공은 별개이다","ACK는 주문 완료 영수증이다","오류 응답은 반드시 다른 서버의 것이다","ACK는 TCP 데이터 수신에 관한 신호입니다. 애플리케이션에서 거절하거나 실패할 수 있습니다.","계층 분석","https://www.rfc-editor.org/rfc/rfc9293"],
+    ["network","hard","대응","인증서 교체 후 일부 클라이언트만 신뢰 경로 오류를 낸다. 대응은?","서버가 제공하는 인증서 체인과 해당 클라이언트 신뢰 저장소를 대조한다","모든 클라이언트의 검증 기능을 끈다","비밀번호 길이를 늘려 인증서를 대신한다","체인 구성과 신뢰 앵커 차이가 검증 결과를 바꿀 수 있습니다. 원인을 확인해 올바른 체인을 제공합니다.","인증 경로","https://www.rfc-editor.org/rfc/rfc5280"],
+    ["testing","easy","개념","보안 점검에서 서면으로 정한 '범위'는 무엇인가?","평가 대상과 허용 활동의 경계","결과 보고서의 글자 수","담당자의 근무 연수","점검 범위는 어떤 자산과 활동을 승인했는지 판단하는 기준입니다.","점검 범위","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=51"],
+    ["testing","easy","개념","점검 결과에서 오탐은 어떤 경우인가?","실제 문제가 없지만 있다고 분류한 경우","실제 문제를 놓친 경우","합의된 시간에 검토를 끝낸 경우","오탐은 양성 판정이 사실과 다른 경우입니다. 증거 재검토가 필요합니다.","오탐","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","easy","개념","개선 후 같은 보호 요구사항이 충족되는지 다시 평가하는 절차는?","재검증","자산 폐기","회계 감사만 실시","재검증은 수정 사항이 원래 문제를 해결했는지 확인합니다.","재검증","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=62"],
+    ["testing","easy","실무","보안 수업의 평가 대상 목록에서 발견되지 않는 시스템을 보았다. 어떻게 할까?","범위를 확인하고 승인 전에는 대상에 추가하지 않는다","이름이 비슷하므로 대상에 자동 포함한다","수업 시간 안에는 모든 시스템을 대상으로 본다","목록에 없는 자산은 별도 소유자가 관리할 수 있습니다. 승인을 확인해야 합니다.","승인","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=51"],
+    ["testing","easy","실무","점검 담당자가 결과물에서 고객 전화번호를 발견했다. 교육 보고서에는 어떻게 제시할까?","판단에 필요한 최소 증거만 비식별 처리해 담는다","전화번호 전체를 부록에 적는다","공개 링크로 원본을 배포한다","결론을 뒷받침하면서 개인정보 노출을 줄이는 증거 제시 방식이 필요합니다.","증거 최소화","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=52"],
+    ["testing","easy","실무","수업 중 점검 결과를 누구에게 전달할지 불분명하다. 먼저 볼 문서는?","결과 수신자와 연락 절차가 명시된 평가 계획","지난 기수의 공개 채팅","장비 구매 견적서","사전 계획은 허용된 연락 대상과 전달 방법을 정하는 데 사용합니다.","결과 전달","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","easy","해석","가상 평가 설정에 allowed_env=staging 한 줄만 있다. 그 승인으로 평가 가능한 환경은?","명시된 스테이징 환경","모든 운영 환경","협력업체 개인 장치","허용 환경의 이름과 실제 자산을 대조해야 하며 명시되지 않은 환경까지 자동 확장되지 않습니다.","환경 경계","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=51"],
+    ["testing","easy","해석","가상 검수 정책의 evidence_required=true가 뜻하는 것은?","판정 근거를 첨부해야 한다","모든 경보가 사실임을 인정한다","점검 대상을 자동 늘린다","판정에는 관찰한 근거가 필요합니다. 이 값이 개별 발견의 사실 여부를 대신하지는 않습니다.","평가 근거","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=62"],
+    ["testing","easy","분석","가상 점검표 한 줄에 status=not_tested가 기록됐다. 적절한 보고는?","해당 항목을 평가하지 못했다고 표시한다","취약점이 없다고 표시한다","실패가 확정됐다고 표시한다","미평가는 결과를 뒷받침할 관찰이 없는 상태입니다.","미평가","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=62"],
+    ["testing","easy","대응","승인된 점검 중 서비스 지연이 중단 기준을 넘었다. 다음 행동은?","활동을 멈추고 지정 연락처에 상황을 알린다","점검 시간을 늘려 원인을 단정한다","기록을 삭제하고 정상으로 표시한다","사전에 합의한 중단 기준과 연락 절차는 운영 영향을 제어하기 위한 장치입니다.","중단 기준","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","normal","개념","통제 검토에서 미탐은 어떤 오류인가?","실제 문제가 있는데 정상으로 분류","문제 없는 항목을 문제로 분류","증거 파일이 너무 큰 경우","미탐은 결함이 검사에서 포착되지 않은 상태입니다. 검사 범위와 방식의 한계를 살펴야 합니다.","미탐","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","normal","개념","기술 점검 전에 기준 상태를 기록하는 목적은?","점검 전후의 상태 차이를 비교하기 위해","모든 미래 결과를 정상으로 승인하기 위해","사후 보고서를 없애기 위해","기준 상태는 관찰한 변화가 언제 발생했는지 판단하는 비교 자료가 됩니다.","기준선","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=20"],
+    ["testing","normal","개념","문서·설정 검토 방식의 장점은?","서비스 동작에 대한 직접 영향을 줄이며 설계를 점검한다","운영 중 모든 경로 실행을 증명한다","모든 미래 변경을 자동 승인한다","기존 자료 검토는 운영 영향을 줄일 수 있지만 실제 실행 결과는 별도 확인이 필요할 수 있습니다.","문서 검토","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=18"],
+    ["testing","normal","실무","구성 점검에서 정책 문서 버전과 배포 버전이 다르다. 판단 전 무엇을 맞출까?","평가 기준 버전과 실제 적용 시점","두 문서의 글꼴","보고서 분량","어떤 기준이 실제 시점에 적용되는지 확인해야 불필요한 오탐을 줄일 수 있습니다.","버전 기준","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=20"],
+    ["testing","normal","실무","여러 팀이 같은 발견을 별도 티켓으로 등록했다. 정리 방식은?","공통 근거와 영향 자산을 연결하고 중복 여부를 확인한다","모두 지워 첫 티켓만 남긴다","개수만 더해 심각도를 올린다","중복 제거는 개수의 과대평가를 줄이면서 서로 다른 영향 범위를 보존해야 합니다.","발견 관리","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","normal","해석","가상 규칙 required=true, observed=false가 '접근 로그 활성화' 항목에 붙었다. 무엇을 뜻하나?","요구한 설정과 관찰값이 불일치한다","침해가 이미 확정됐다","모든 과거 로그가 삭제됐다","구성 불일치는 확인할 사항입니다. 과거 침해나 데이터 삭제까지 입증하지 않습니다.","구성 비교","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=20"],
+    ["testing","normal","해석","교육용 평가 규칙에서 stop_if_error_rate_above=5%이고 측정값이 8%다. 무엇을 적용할까?","오류율 중단 조건","정상 통과 조건","영구적인 데이터 삭제 조건","측정값이 합의된 상한을 넘었으므로 중단·통지 절차를 적용해야 합니다.","운영 영향","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=52"],
+    ["testing","normal","분석","가상 기록에서 스테이징 점검 성공 시각과 운영 배포 시각이 다르다. 스테이징 결과로 보장할 수 있는 범위는?","점검 당시 스테이징 상태","향후 모든 운영 버전 상태","운영망 모든 사용자의 권한","시험 환경과 버전이 달라지면 결과를 그대로 일반화할 수 없습니다.","환경 차이","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","normal","분석","점검 로그가 22시에 끝났는데 보고서에 23시 사건을 직접 관찰했다고 적었다. 무엇이 필요한가?","추가 근거를 찾거나 관찰 범위를 수정한다","보고서 시간을 바꾸고 완료한다","사건 자체를 즉시 폐기한다","주장과 자료의 시간 범위를 맞춰야 측정과 추정을 구분할 수 있습니다.","증거 시각","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","normal","대응","중요한 발견에 대한 수정이 운영 일정 때문에 지연된다. 적절한 조치는?","책임자와 임시 통제·기한·재검증 일정을 정한다","보고서에서 해당 발견을 빼 버린다","승인 없이 운영 시스템을 중단한다","위험을 관리하려면 수정 전 임시 완화와 책임, 잔여 위험을 추적해야 합니다.","임시 완화","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=62"],
+    ["testing","hard","개념","표본 5대의 설정 검토 결과를 전체 500대에 일반화할 때 가장 중요한 한계는?","표본의 대표성과 미검사 자산의 불확실성","보고서에 적힌 요일","설정 파일 확장자","환경별 설정이 다를 수 있으므로 표본 선택 방식과 범위를 함께 보고해야 합니다.","표본 한계","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","hard","개념","평가 보고서의 '발견'과 '예상 영향'을 구분하는 이유는?","관찰 사실과 조건부 결과의 근거 수준을 구분하기 위해","후속 조치를 모두 없애기 위해","결함의 등급을 언제나 최고로 올리기 위해","확인한 상태와 그 상태에서 발생할 수 있는 피해는 서로 다른 주장입니다.","영향 평가","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=62"],
+    ["testing","hard","개념","점검자에게 기존 설계 자료를 제공하는 평가 접근의 특성은?","제공받은 지식으로 특정 통제를 깊이 검토할 수 있다","자료 제공만으로 모든 결함을 증명한다","자료에 없는 자산도 자동 승인된다","사전 지식은 검토 효율을 높일 수 있지만 범위와 증거 요구는 그대로 적용됩니다.","평가 설계","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","hard","실무","여러 발견의 시급성을 정할 때 기술적 심각도가 같다면 무엇을 더 볼까?","자산 중요도·노출 범위·보완 통제","보고서에 사용한 그림 수","점검자 이름의 가나다순","실제 위험은 업무 영향과 노출 조건에 따라 달라질 수 있습니다.","우선순위","https://csrc.nist.gov/pubs/sp/800/115/final"],
+    ["testing","hard","실무","외부 제공 서비스에서 보안 점검을 요청받았다. 계약에는 고객 애플리케이션만 명시돼 있다. 적절한 범위 설정은?","공유 인프라 소유자 정책과 별도 승인을 확인한다","고객 계정이 있으므로 전체 인프라를 포함한다","모든 다른 고객 환경도 표본에 넣는다","한 고객의 권한이 공유 인프라와 다른 고객의 자산으로 이어지지는 않습니다.","제3자 범위","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=51"],
+    ["testing","hard","해석","가상 정책 expected_deny=true와 결과 observed_allow=true가 같은 요청에 대응한다. 우선 판단은?","요구한 거부와 실제 허용이 달라 근거와 조건을 확인한다","요청자는 반드시 운영 관리자다","정책 엔진이 모든 요청을 허용한다","한 사례의 불일치를 전체 엔진 동작으로 일반화하지 않고 요청·주체·버전을 대조합니다.","인가 검증","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request"],
+    ["testing","hard","해석","가상 평가 설정에 window_end=17:00Z, now=17:15Z라고 적혀 있다. 연장 기록이 없다면?","승인 시간이 만료되어 추가 활동 전 연장을 확인한다","마지막 작업은 자동 무제한 연장된다","로컬 시각으로 바꾸면 계속 가능하다","두 값은 같은 UTC 기준이므로 앞서 정한 승인 시간이 끝났습니다.","점검 시간","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=52"],
+    ["testing","hard","분석","가상 결과표에 결함 2/20, 다음 회차에는 3/100이고 검사 범위도 다르다. 신뢰할 비교는?","같은 자산·규칙 집합으로 맞춘 뒤 추세를 본다","3이 더 크므로 무조건 악화다","비율이 작아졌으므로 모든 자산이 개선됐다","분모와 범위가 바뀌면 단순 개수와 비율 모두 같은 집단의 변화를 보장하지 않습니다.","비교 기준","https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-55v1.pdf#page=25"],
+    ["testing","hard","분석","가상 재점검에서 경보가 사라졌으나 평가 계정의 읽기 권한도 같은 날 회수됐다. 다음 판단은?","점검이 여전히 대상을 관찰할 수 있는지 먼저 검증한다","경보가 없으니 수정 완료다","관리자 권한을 영구 부여해야 한다","결함 해소와 관찰 능력 상실은 같은 무경보 결과를 낼 수 있습니다.","검사 가시성","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#verification"],
+    ["testing","hard","대응","평가 증거에 승인 범위 밖 제3자의 민감 자료가 우연히 포함됐다. 적절한 조합은?","추가 수집을 중단하고 제한 보관·통지·처리 지침을 따른다","검토를 위해 개인 저장소로 복사한다","팀 전체에 원문을 공개해 의견을 받는다","예상치 않은 민감 자료는 노출을 확대하지 않고 승인된 담당자의 처리 절차에 따라 다룹니다.","증거 취급","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=52"],
+    ["access","easy","개념","조회 담당자가 고객 목록을 읽어야 한다. 최소 권한에 맞는 역할은?","고객 목록 조회자","전체 데이터 편집자","서비스 소유자","조회 업무에 필요한 자원과 동작만 허용한다.","최소 권한","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","easy","개념","로그인한 사람이 특정 보고서를 수정할 수 있는지 결정하는 절차는?","인가","인증","압축","인증으로 신원을 확인한 뒤 인가로 요청한 동작을 허용할지 판단한다.","인가","https://csrc.nist.gov/glossary/term/authorization"],
+    ["access","easy","개념","제로 트러스트에서 사내망에 접속했다는 사실은 어떤 정보인가?","접근 판단에 쓰는 하나의 신호","모든 자원에 대한 승인","기기 보안 업데이트 완료 증명","접속 위치만으로 사용자나 기기에 신뢰를 부여할 수 없다.","Zero Trust","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","easy","개념","서로 다른 종류의 인증 요소를 조합한 예는?","비밀번호와 보안 키","비밀번호와 PIN","PIN과 기억해 둔 문구","알고 있는 정보와 소유한 장치를 조합하면 다른 종류의 요소가 된다.","다중 인증","https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html#introduction"],
+    ["access","easy","실무","동료가 다른 부서로 옮겼다. 기존 공유 폴더 권한은 어떻게 처리할까?","새 직무에 필요한지 검토하고 조정한다","동료들이 요청할 때까지 유지한다","이전 부서 전체 권한을 추가한다","직무가 바뀌면 이전 역할에만 필요했던 접근이 남을 수 있다.","권한 검토","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","easy","실무","직접 로그인을 시도하지 않았는데 승인 알림이 떴다. 적절한 행동은?","거부하고 계정 활동을 확인한다","승인한 뒤 앱을 닫는다","알림을 다른 사람에게 넘긴다","본인이 시작하지 않은 요청에 승인하면 타인의 로그인에 두 번째 요소를 제공할 수 있다.","승인 요청","https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"],
+    ["access","easy","실무","공용 PC에서 업무 사이트 사용을 끝냈다. 서버 세션을 끝내는 기능은?","서비스의 로그아웃","브라우저 창 최소화","화면 해상도 변경","로그아웃은 사이트에 세션 종료를 요청한다.","세션 종료","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration"],
+    ["access","easy","해석","정책에 role=viewer, actions=[read]라고 적혀 있다. 명시된 허용 작업은?","읽기","삭제","계정 생성","허용 목록에 들어 있는 동작은 read 하나다.","정책 읽기","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request"],
+    ["access","easy","해석","정책 조건이 직원 AND 관리 기기다. 직원이 개인 기기로 접속하면?","관리 기기 조건을 충족하지 못한다","직원 조건만으로 항상 허용된다","직원 신원 자체가 사라진다","AND로 결합한 조건은 모두 충족해야 한다.","신호 해석","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","easy","분석","로그 action=delete decision=deny 하나에서 직접 알 수 있는 것은?","삭제 요청이 정책에서 거부됐다","삭제된 자료가 복구됐다","계정이 폐기됐다","정책 판단 기록은 작업 요청에 대한 결과를 나타낸다.","거부 이벤트","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request"],
+    ["access","normal","개념","부서별 업무 권한을 표준화할 때 RBAC의 기본 단위는?","역할","로그 파일","기기 제조사","작업 권한을 역할에 묶고 사용자에게 역할을 부여한다.","RBAC","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","normal","개념","사용자 부서와 자료 민감도, 접속 시간으로 허용을 결정하는 모델은?","속성 기반 접근통제","단순 파일 압축","단일 계정 공유","ABAC는 사용자·자원·환경 속성을 조건으로 사용한다.","ABAC","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#prefer-attribute-and-relationship-based-access-control-over-rbac"],
+    ["access","normal","개념","세션을 사용하지 않은 시간이 길어지면 종료하는 설정은?","유휴 시간 제한","절대 수명만 적용","저장 용량 제한","유휴 제한은 마지막 활동 이후 경과 시간을 기준으로 작동한다.","유휴 만료","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#idle-timeout"],
+    ["access","normal","실무","메뉴에서 수정 버튼을 숨겼다. 수정 요청을 처리할 때 추가할 검사는?","서버에서 요청자의 수정 권한을 검사한다","버튼 색상을 검사한다","화면 배율을 검사한다","화면 표시와 실제 자원에 대한 서버 측 접근 결정은 별개다.","서버 권한 검사","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","normal","실무","긴급 점검에 두 시간 동안만 관리자 권한이 필요하다. 적절한 설계는?","승인 사유와 만료 시점을 지정한다","공용 관리자 계정을 상시 공유한다","종료 시점을 담당자 기억에 맡긴다","권한이 유지되는 시간과 적용 범위를 제한하면 점검 후 불필요한 권한이 남지 않는다.","임시 권한","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","normal","실무","인증 장치를 잃었을 때 쓸 복구 코드를 어디에 보관할까?","접근이 통제된 별도의 안전한 장소","공개 이슈 게시판","계정 프로필 소개란","복구 코드를 가진 사람이 인증 절차를 마칠 수 있으므로 비밀로 취급한다.","복구 코드","https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html"],
+    ["access","normal","해석","규칙 owner == requester에서 문서 소유자는 민지, 요청자는 준이다. 평가는?","조건이 거짓이다","같은 회사면 참이다","이름 길이가 같아 참이다","이 규칙은 조직이나 이름 길이가 아니라 두 식별자의 일치를 검사한다.","객체 소유권","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#prefer-attribute-and-relationship-based-access-control-over-rbac"],
+    ["access","normal","해석","세션 쿠키에 HttpOnly가 붙었다. 어떤 접근을 제한하는가?","페이지 스크립트가 쿠키 값을 읽는 동작","브라우저가 해당 쿠키를 서버에 전송하는 동작","사용자가 페이지를 새로 여는 동작","HttpOnly는 스크립트에서 쿠키 내용에 직접 접근하는 것을 제한한다.","쿠키 속성","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"],
+    ["access","normal","분석","로그 auth=ok, device=compliant:false, decision=deny다. 가장 타당한 설명은?","사용자 확인 후 기기 조건에서 거부될 수 있다","사용자 비밀번호가 반드시 틀렸다","거부 로그는 모순이므로 삭제한다","신원 확인과 기기 상태를 포함한 접근 판단은 다른 단계다.","기기 상태","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","normal","대응","분실한 업무 기기에 로그인 세션이 남아 있다. 우선 조치 조합은?","해당 세션을 회수하고 이후 접속을 검토한다","앱 아이콘만 숨긴다","로그 파일 이름을 바꾼다","기기에 남은 인증 상태를 무효화하고 회수 뒤에도 사용됐는지 살핀다.","세션 대응","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#manual-session-expiration"],
+    ["access","hard","개념","같은 직급의 두 상담사가 서로 다른 고객만 담당한다. 필요한 검사 기준은?","각 요청의 고객과 담당자 관계","역할 이름 하나","고객 번호의 자릿수","동일 역할이어도 담당 관계에 따라 볼 수 있는 개별 자원이 다르다.","수평 접근통제","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","hard","개념","접근 결정을 내려주는 구성요소와 실제 연결을 허용하거나 끊는 구성요소가 분리돼 있다. 후자의 역할은?","정책 집행","정책 작성 교육","백업 검증","정책 집행 지점은 결정 결과를 실제 자원 접근에 적용한다.","정책 집행","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","hard","실무","공유 시스템에서 문서 조회 API의 권한 테스트 사례로 적절한 것은?","같은 역할이 다른 조직 소유 문서를 요청하면 거부되는지 확인","같은 조직 관리자 사례만 확인","파일 크기만 비교","역할 검사와 함께 조직 경계를 넘어가는 사례도 검증해야 한다.","다중 테넌트","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"],
+    ["access","hard","실무","접속 중 관리 기기가 보안 정책 준수 상태를 잃었다. 세션 정책은?","위험 변화에 따라 접근을 재평가한다","첫 로그인 결과를 영구 적용한다","통신량이 적으면 관리자 권한을 준다","장치 상태 변화는 이전에 승인한 접근을 계속 허용할지 바꾸는 근거가 된다.","조건 재평가","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["access","hard","해석","교육용 규칙 allow=(role=editor AND project=A)다. editor가 B 프로젝트의 문서를 수정하려 한다. 결과는?","프로젝트 조건 때문에 허용식이 거짓이다","직무만 맞아 허용한다","두 조건이 OR이므로 허용한다","역할과 자원 범위가 동시에 일치할 때만 이 허용식이 참이다.","결합 정책","https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#prefer-attribute-and-relationship-based-access-control-over-rbac"],
+    ["access","hard","해석","세션 생성 09:00, 절대 수명 2시간, 마지막 활동 10:59다. 재발급이 없다면 언제 만료되는가?","11:00","12:59","다음 로그아웃 시점","절대 수명은 활동이 반복돼도 최초 생성 시점에서 계산한다.","절대 만료","https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#absolute-timeout"],
+    ["access","hard","분석","서버 로그에 같은 요청 ID로 role=reader와 write=success가 남았다. 가장 먼저 대조할 정보는?","그 시점의 유효 정책과 예외 권한","화면 표시 언어","서버 모델명","역할명만으로 위반을 단정할 수 없어 요청 당시 실제 적용 권한을 재구성한다.","감사 상관분석","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#event-attributes"],
+    ["access","hard","분석","인증 요소 변경 직후 낯선 기기에서 중요 작업이 이어졌다. 분석할 기록은?","변경 승인·재인증·세션·작업 시각을 연결한 기록","브라우저 화면 크기만","현재 프로필 사진만","계정 복구와 인증 수단 변경도 공격이나 오처리의 경로가 될 수 있다.","인증 복구 감사","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#event-attributes"],
+    ["access","hard","대응","감사에서 부서 밖에 문서가 노출된 사실이 확인됐다. 대응 순서는?","노출 권한을 제한하고 기록을 보존한 뒤 영향 범위를 조사한다","파일 이름만 변경하고 종료한다","모든 조회 기록을 제거한다","노출을 줄이는 동시에 누가 어떤 문서에 접근했는지 조사할 근거를 보존한다.","권한 오류 대응","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["access","hard","대응","내부 서비스 자격 증명이 유출됐다. 재발 방지까지 고려한 대응은?","자격 증명 회수·교체 후 서비스별 권한과 사용 기록을 재검토한다","내부망이므로 기존 자격을 계속 쓴다","모든 서비스를 하나의 공유 계정으로 묶는다","서비스 신원에도 제한된 권한과 수명 관리가 필요하며 기존 악용 여부를 확인해야 한다.","서비스 신원","https://csrc.nist.gov/pubs/sp/800/207/final"],
+    ["containers","easy","개념","일반적인 Linux 컨테이너가 호스트와 공유하는 핵심 구성요소는?","Linux 커널","컨테이너별 사용자 파일 전체","컨테이너별 환경 변수 전체","프로세스와 파일 체계가 분리돼도 호스트 커널을 함께 사용한다.","컨테이너 격리","https://docs.docker.com/engine/security/"],
+    ["containers","easy","개념","컨테이너를 만들 때 사용할 파일과 실행 설정을 패키징한 것은?","이미지","볼륨","네트워크 포트","이미지는 컨테이너를 시작할 기반 파일 시스템과 설정을 담는다.","이미지","https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/"],
+    ["containers","easy","개념","컨테이너 교체 뒤에도 데이터 파일을 보관하기에 적합한 Docker 기능은?","볼륨","표준 출력 색상","임시 프로세스 번호","볼륨은 컨테이너의 쓰기 계층과 별도로 관리된다.","볼륨","https://docs.docker.com/engine/storage/volumes/"],
+    ["containers","easy","개념","호스트의 특정 디렉터리를 컨테이너 경로에 연결하는 방식은?","바인드 마운트","이미지 태그","포트 공개","바인드 마운트는 호스트 경로와 컨테이너 내부 경로를 직접 연결한다.","바인드 마운트","https://docs.docker.com/engine/storage/bind-mounts/"],
+    ["containers","easy","실무","업무용 기본 이미지를 선택할 때 가장 먼저 확인할 것은?","게시자와 유지보수 이력","태그 글자 길이","화면 미리보기 색상","누가 관리하고 보안 업데이트를 제공하는지 확인해야 출처와 유지 가능성을 평가할 수 있다.","기본 이미지","https://docs.docker.com/build/building/best-practices/"],
+    ["containers","easy","실무","설정 파일을 읽기만 하는 서비스에 호스트 설정 디렉터리를 연결한다. 적절한 권한은?","읽기 전용","전체 쓰기 권한","모든 사용자 소유권 변경","읽기만 필요한 서비스의 마운트에는 쓰기 권한이 필요하지 않다.","읽기 전용","https://docs.docker.com/engine/storage/bind-mounts/"],
+    ["containers","easy","실무","이미지 빌드 중 비공개 저장소 인증값이 잠시 필요하다. 적절한 전달 방식은?","빌드용 비밀 마운트","Dockerfile 주석","공개 이미지 설명","빌드 비밀 마운트는 인증값을 해당 빌드 단계에 제공한다. 이미지에 복사하지 않아야 한다.","빌드 비밀","https://docs.docker.com/build/building/secrets/"],
+    ["containers","easy","해석","Dockerfile의 FROM은 무엇을 지정하는가?","빌드 단계의 기반 이미지","사용자 비밀번호","실행할 포트 검사","각 FROM은 지정한 이미지나 이전 단계를 기반으로 빌드 단계를 시작한다.","Dockerfile 읽기","https://docs.docker.com/reference/dockerfile/#from"],
+    ["containers","easy","해석","Dockerfile에 USER app이 있다. 이후 실행 사용자를 설명하면?","해당 설정이 적용되는 명령과 기본 실행에서 app을 사용한다","app 이름의 이미지를 내려받는다","호스트 관리자 암호를 설정한다","USER 지시는 뒤따르는 명령과 이미지의 실행 계정을 정한다. 실행 시 별도 지정이 가능하다.","사용자 설정","https://docs.docker.com/reference/dockerfile/#user"],
+    ["containers","easy","분석","교육 기록에 old.container=removed, data.volume=present라고 표시됐다. 무엇을 기대할 수 있는가?","남아 있는 볼륨을 다시 연결해 내용을 확인할 수 있다","삭제된 프로세스가 자동 복원된다","볼륨 자체가 암호화됐다는 뜻이다","컨테이너 제거 여부와 볼륨의 생명 주기는 별개다.","복구 원인","https://docs.docker.com/engine/storage/volumes/"],
+    ["containers","normal","개념","Linux 네임스페이스가 제공하는 것은?","프로세스가 보는 시스템 자원의 분리","디스크 전체 암호화","모든 이미지 서명","네임스페이스는 프로세스 ID나 네트워크 등 자원의 관찰 범위를 나눈다.","네임스페이스","https://docs.docker.com/engine/security/"],
+    ["containers","normal","개념","컨테이너별 CPU와 메모리 사용량을 제한하는 데 관여하는 커널 기능은?","cgroups","DNS 캐시","파일 확장자","컨트롤 그룹은 프로세스 그룹의 자원을 측정하고 제한한다.","자원 제한","https://docs.docker.com/engine/security/#control-groups"],
+    ["containers","normal","개념","빌드 도구와 최종 실행 환경을 분리하기 좋은 방식은?","다단계 빌드","같은 컨테이너에 모든 도구를 상주시킴","매 요청마다 이미지를 삭제","여러 빌드 단계를 두고 최종 단계에 필요한 산출물만 복사할 수 있다.","멀티 스테이지","https://docs.docker.com/build/building/multi-stage/#use-multi-stage-builds"],
+    ["containers","normal","실무","빌드에 필요 없는 로컬 백업 폴더를 컨텍스트에서 제외하려면?",".dockerignore에 해당 경로를 지정한다","이미지 이름을 바꾼다","컨테이너 메모리를 늘린다","빌드 컨텍스트를 줄이면 관련 없는 파일의 전송과 복사를 줄일 수 있다.","빌드 컨텍스트","https://docs.docker.com/build/building/best-practices/"],
+    ["containers","normal","실무","개발용 서비스가 호스트 자신에게만 열리기를 원한다. 포트 게시 시 선택할 주소는?","호스트의 루프백 주소","모든 외부 인터페이스","아무 공인 주소","게시할 호스트 주소를 명시하면 수신 인터페이스 범위를 제한할 수 있다. 실제 노출은 네트워크 구성도 확인한다.","포트 공개","https://docs.docker.com/engine/network/port-publishing/"],
+    ["containers","normal","실무","서비스 실행에 컴파일러가 필요 없어졌다. 최종 이미지 구성은?","런타임 의존성과 앱 산출물만 담는다","빌드 캐시와 도구를 모두 유지한다","사용하지 않는 패키지를 추가한다","실행에 필요한 구성요소만 남기면 점검하고 업데이트해야 할 패키지가 줄어든다.","최소 이미지","https://docs.docker.com/build/building/multi-stage/#use-multi-stage-builds"],
+    ["containers","normal","해석","검사 화면의 Type=bind, Destination=/config, RW=false는 무엇을 의미하는가?","호스트 경로가 /config에 읽기 전용으로 연결됐다","이미지의 모든 디렉터리가 쓰기 가능하다","포트가 /config라는 이름으로 공개됐다","Type은 연결 방식이고 RW는 해당 마운트의 쓰기 가능 여부다.","마운트 표시","https://docs.docker.com/engine/storage/bind-mounts/"],
+    ["containers","normal","해석","127.0.0.1:8080 → 80/tcp라고 표시됐다. 호스트에서 접속할 포트는?","8080","80","127","화살표 왼쪽은 호스트 주소와 포트이고 오른쪽은 컨테이너의 포트다.","포트 매핑","https://docs.docker.com/engine/network/port-publishing/"],
+    ["containers","normal","분석","교육용 상태 기록에 OOMKilled=true가 있다. 어떤 항목부터 비교할까?","메모리 사용 추이와 설정된 한도","이미지 이름의 대소문자","공개 포트 이름","메모리 부족 상태에서 프로세스가 종료됐을 수 있으므로 한도와 실제 수요를 함께 확인한다.","메모리 기록","https://docs.docker.com/engine/containers/resource_constraints/"],
+    ["containers","normal","대응","데이터베이스 컨테이너를 교체하기 전 복구 가능성을 어떻게 검증할까?","일관된 백업을 만들고 별도 환경에서 복원을 확인한다","볼륨 이름만 기록한다","컨테이너 ID를 복사한다","볼륨이 남는 것과 특정 시점으로 복원할 수 있는 것은 별개다. 데이터베이스의 백업 절차도 따라야 한다.","볼륨 백업","https://docs.docker.com/engine/storage/volumes/"],
+    ["containers","hard","개념","호스트에서 Docker 데몬 제어 권한을 제한해야 하는 주된 이유는?","데몬 작업이 호스트에 높은 권한으로 영향을 줄 수 있어서","컨테이너 이름이 공개되기 때문에","태그가 자동 삭제되기 때문에","기본 권한 구성에서 데몬을 관리하는 사용자는 호스트 자원에 큰 영향을 미칠 수 있다.","데몬 권한","https://docs.docker.com/engine/security/#docker-daemon-attack-surface"],
+    ["containers","hard","개념","기본 이미지를 태그와 다이제스트로 고정했을 때 얻는 직접적인 효과는?","지정한 이미지 내용을 식별해 재빌드 일관성을 높인다","미래 보안 패치가 자동 포함된다","실행 중 네트워크가 차단된다","태그의 대상은 바뀔 수 있지만 다이제스트는 특정 내용을 식별한다.","다이제스트","https://docs.docker.com/build/building/best-practices/"],
+    ["containers","hard","실무","부하 시험에서 한 서비스의 메모리 급증으로 다른 서비스도 불안정하다. 적절한 설계는?","실측 기반으로 메모리 한도를 정하고 호스트 여유를 관찰한다","모든 서비스의 제한을 해제한다","재시작 횟수만 숨긴다","서비스별 제한과 호스트 용량을 함께 고려해야 한 작업의 부하가 전체로 전파되는 것을 줄인다.","공유 호스트","https://docs.docker.com/engine/containers/resource_constraints/"],
+    ["containers","hard","실무","일반 웹 앱에 추가 커널 기능 권한을 요청한 변경이 올라왔다. 어떤 근거를 요구할까?","필요한 개별 기능과 제한된 대안의 시험 결과","이미지 아이콘의 색상","더 많은 권한을 주면 빨라진다는 추측","기능 권한은 작업에 필요한 최소 집합을 근거로 선택해야 한다.","기능 권한","https://docs.docker.com/engine/security/"],
+    ["containers","hard","해석","두 빌드의 FROM 태그는 같지만 기록된 기본 이미지 다이제스트가 다르다. 해석은?","태그가 서로 다른 이미지 내용을 가리킨 시점일 수 있다","두 빌드가 반드시 바이트 단위로 같다","컨테이너 이름이 다르다는 뜻이다","이름이 같은 태그도 갱신될 수 있어 실제 사용한 다이제스트를 비교해야 한다.","빌드 결과","https://docs.docker.com/build/building/best-practices/"],
+    ["containers","hard","해석","배포 설정이 type=bind, source=/srv/cfg다. 다른 호스트로 옮길 때 점검할 조건은?","그 호스트에 올바른 경로와 내용·권한이 있는지","이미지 태그의 글자 수","컨테이너 이름 뒤 숫자","바인드 마운트는 실행되는 호스트의 디렉터리 구조에 의존한다.","호스트 의존성","https://docs.docker.com/engine/storage/bind-mounts/"],
+    ["containers","hard","분석","재배포 뒤 DB가 비어 보인다. 기록상 이전 마운트는 db-prod, 현재는 db-new다. 첫 확인은?","어떤 볼륨이 실제 데이터 경로에 연결됐는지 비교","즉시 모든 볼륨 삭제","프로세스 ID 길이 비교","다른 볼륨을 연결하면 이전 데이터가 남아 있어도 새 빈 환경처럼 보일 수 있다.","빈 볼륨 진단","https://docs.docker.com/engine/storage/volumes/"],
+    ["containers","hard","분석","승인된 배포는 127.0.0.1:9000, 현재 상태는 0.0.0.0:9000이다. 무엇이 바뀌었나?","IPv4 수신 주소 범위가 모든 인터페이스로 넓어졌다","서비스가 TLS 인증을 얻었다","서비스 내부 포트가 반드시 변경됐다","포트 번호가 같아도 게시 주소가 달라지면 접근할 수 있는 경로가 달라진다.","노출 범위 분석","https://docs.docker.com/engine/network/port-publishing/"],
+    ["containers","hard","대응","빌드 산출물에 실제 인증값이 포함된 사실을 발견했다. 우선 대응은?","해당 값을 회수·교체하고 노출된 산출물과 사용 기록을 조사","새 이미지에서 문자열만 삭제","태그 문구만 바꿈","이미 내려받은 사본은 남을 수 있어 기존 비밀의 효력을 제거하고 영향을 파악해야 한다.","비밀 유출 대응","https://docs.docker.com/build/building/secrets/"],
+    ["containers","hard","대응","고정한 기본 이미지에 보안 수정판이 나왔다. 재현성과 업데이트를 함께 유지하는 절차는?","새 다이제스트를 검토하고 재빌드·시험 후 교체한다","고정했으니 모든 패치가 이미 들어갔다고 본다","실행 중 파일만 수작업으로 바꾸고 기록을 없앤다","고정값 변경을 추적하면서 새 기본 이미지로 다시 빌드해야 검증한 수정 사항이 배포된다.","이미지 패치","https://docs.docker.com/build/building/best-practices/"],
+    ["crypto","easy","개념","보관 중인 문서를 읽을 수 없는 형태로 바꾸고 키로 되돌리는 기술은?","암호화","압축","파일 이름 변경","암호화는 적절한 키가 있어야 내용을 복원할 수 있도록 데이터를 변환한다.","암호화","https://csrc.nist.gov/glossary/term/encryption"],
+    ["crypto","easy","개념","웹서비스가 사용자의 비밀번호를 검증하기 위해 일반적으로 저장할 값은?","비밀번호 전용 해시 함수로 계산한 검증값과 솔트","평문 비밀번호","되돌릴 수 있는 단순 인코딩 문자열","비밀번호 전용 해시 함수는 원문을 저장하지 않고도 로그인 시 입력값을 검증하게 한다.","비밀번호 저장","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"],
+    ["crypto","easy","개념","서명이 유효한 문서의 내용이 바뀌면 일반적으로 어떤 결과가 나타나는가?","기존 서명의 검증이 실패한다","새 문서에 자동으로 서명이 다시 생긴다","문서가 자동으로 암호화된다","검증 대상 내용이 달라지면 기존 서명과의 일치 여부가 달라진다.","전자 서명","https://csrc.nist.gov/pubs/fips/186-5/final"],
+    ["crypto","easy","개념","브라우저와 서버가 TLS 연결을 사용할 때 보호되는 대표 대상은?","전송 중인 요청과 응답 내용","서버에서 이미 출력한 종이 문서","브라우저 화면을 옆에서 보는 행위","TLS는 연결 양 끝 사이의 통신을 보호한다.","TLS","https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"],
+    ["crypto","easy","실무","전자서명용 키 쌍 중 다른 사람에게 공개하지 않고 보관해야 할 것은?","개인 키","공개 키","키 알고리즘 이름","서명을 생성할 권한은 개인 키를 안전하게 보관하는 데 달려 있다.","개인 키","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"],
+    ["crypto","easy","실무","업무에 필요 없는 민감 정보를 새로 수집하려 한다. 저장 위험을 줄이는 방법은?","수집 항목에서 제외한다","암호화한 뒤 무조건 영구 보관한다","공용 폴더에 저장한다","필요 없는 민감 정보의 보관을 줄이면 보호해야 할 원본 자체가 줄어든다.","데이터 최소화","https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"],
+    ["crypto","easy","실무","학교 과제 사이트에서 인증서 이름 불일치가 표시됐다. 적절한 행동은?","입력을 중단하고 공식 주소와 인증서 설정을 확인한다","비밀번호부터 입력한다","경고를 모든 사이트에서 끈다","이름 불일치는 접속 대상의 신원을 기대한 이름으로 확인하지 못했다는 신호다.","인증서 경고","https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"],
+    ["crypto","easy","해석","두 계정의 비밀번호 해시 레코드에 서로 다른 salt 값이 있다. 이 값의 역할은?","같은 비밀번호의 계산 결과도 계정별로 달라지게 한다","비밀번호를 복호화한다","사용자의 IP 주소를 숨긴다","솔트는 비밀번호 해시 계산의 입력이다. 계정마다 고유하게 생성한다.","솔트 해석","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"],
+    ["crypto","easy","해석","인증서에 notAfter가 표시된다. 무엇의 종료 시점인가?","그 인증서의 유효 기간","웹사이트 데이터의 자동 삭제 시점","사용자 계정의 마지막 로그인 시점","인증서 검증에는 이름과 신뢰 체인뿐 아니라 유효 기간도 사용된다.","유효 기간","https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"],
+    ["crypto","easy","분석","가상 검증 로그에 signature=valid가 기록됐다. 이 결과만으로 말할 수 있는 것은?","제공된 공개 키와 대상 데이터로 서명 검증에 성공했다","파일 안의 모든 기능이 안전하다","문서 내용이 사실이라는 보증이다","서명 검증은 데이터와 서명의 수학적 관계를 확인한다. 키의 신뢰와 콘텐츠 안전성은 따로 따져야 한다.","서명 결과","https://csrc.nist.gov/pubs/fips/186-5/final"],
+    ["crypto","normal","개념","인증된 암호화 방식이 함께 제공하려는 두 성질은?","기밀성과 변조 탐지","압축과 정렬","백업과 삭제","인증 태그를 이용하면 복호화할 때 무결성도 검증할 수 있다.","인증된 암호화","https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"],
+    ["crypto","normal","개념","비밀번호 해시의 작업 비용을 조정하는 주된 목적은?","각 비밀번호 후보를 검증하는 계산 비용을 조절한다","비밀번호 길이를 강제로 줄인다","모든 사용자의 솔트를 같게 만든다","적정 비용은 정상 로그인 자원과 대량 추측에 드는 비용 사이의 균형을 맞춘다.","작업 비용","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#using-work-factors"],
+    ["crypto","normal","개념","하나의 키를 허용된 목적으로 사용하는 기간을 관리하는 이유는?","키 사용량과 노출 시 영향을 정책에 따라 제한하기 위해","키 길이를 매일 짧게 만들기 위해","모든 암호문을 평문으로 공개하기 위해","키의 생성·사용·교체·폐기 전 과정을 계획해야 한다.","키 수명","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"],
+    ["crypto","normal","실무","비밀번호 해시에 서버 비밀값인 페퍼를 추가한다. 어디에 두는 편이 적절한가?","해시 데이터베이스와 분리한 비밀 저장소","각 계정의 공개 프로필","솔트 옆에 읽기 가능한 평문으로 저장","페퍼는 비밀로 유지해야 DB만 노출된 상황에서 별도 보호 효과를 낸다.","페퍼","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"],
+    ["crypto","normal","실무","키 생성 코드가 일반 게임용 난수 함수를 사용한다. 어떤 변경이 타당한가?","검증된 암호학적 난수 생성기를 사용한다","현재 시각을 암호 키로 사용한다","사용자 이름을 무작위 값으로 간주한다","키에 필요한 예측 불가능성을 확보하려면 보안 목적의 난수 생성기를 써야 한다.","난수 생성","https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"],
+    ["crypto","normal","실무","서로 다른 서비스가 같은 운영 키를 공유한다. 교체 영향을 줄이는 설계는?","용도와 서비스별 키를 분리한다","모든 서비스 키를 공개 저장소로 모은다","키 식별자를 모두 없앤다","키를 분리하면 한 서비스의 회수나 변경이 영향을 주는 범위를 제한할 수 있다.","키 분리","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"],
+    ["crypto","normal","해석","설정 min_version=TLS1.2는 서버 연결에서 무엇을 나타낼까?","허용 가능한 TLS 버전의 하한","모든 연결이 정확히 TLS 1.2라는 뜻","인증서가 정확히 12개월 유효하다는 뜻","최소 버전 설정과 실제 협상 결과는 다르며 상위 버전 허용 여부는 다른 설정에도 달려 있다.","프로토콜 설정","https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"],
+    ["crypto","normal","해석","설정 문서에 secret_format=base64만 적혀 있다. 이 설정만으로 판단할 수 있는 것은?","표현 형식이며 기밀성 보장은 확인되지 않는다","키 보관소가 필수로 사용됐다","접근 권한이 자동 분리됐다","Base64는 데이터를 텍스트로 표현하는 인코딩이어서 비밀 키 없이 되돌릴 수 있다.","인코딩 해석","https://www.rfc-editor.org/rfc/rfc4648.html#section-12"],
+    ["crypto","normal","분석","TLS 진단 결과 host=match, time=valid, chain=untrusted다. 아직 실패한 검사는?","신뢰 가능한 루트까지의 인증 경로 확인","도메인 이름만의 비교","서버 시각의 유효 기간 검사","이름과 시간이 맞더라도 신뢰하는 인증기관으로 이어지는 경로가 없으면 인증이 완료되지 않는다.","체인 검증","https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1"],
+    ["crypto","normal","대응","암호화 백업은 남았지만 키를 찾을 수 없다. 계획된 복구 절차에서 확인할 것은?","승인된 키 백업과 복구 권한","암호문 파일 이름의 길이","백업 서버 배경화면","데이터가 남아 있어도 키가 없으면 복원할 수 없으므로 키 백업 역시 별도 통제하에 시험해야 한다.","키 분실","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html#escrow-and-backup"],
+    ["crypto","hard","개념","AEAD에서 평문으로 전송되지만 무결성 검증에 포함할 수 있는 입력은?","추가 인증 데이터","복호화된 개인 키","공유 비밀번호 원문","추가 인증 데이터는 암호화하지 않는 헤더 등을 메시지와 함께 인증하는 데 쓴다.","연관 데이터","https://www.rfc-editor.org/rfc/rfc5116.html#section-2.2"],
+    ["crypto","hard","개념","데이터 암호화 키를 별도의 키로 감싸서 보관하는 구조에서 바깥 키의 용도는?","다른 키를 보호하는 키 암호화 키","데이터베이스 행 번호 생성","로그 보존 기간 계산","데이터 키와 키를 보호하는 상위 키를 나누면 권한과 교체 절차를 구분할 수 있다.","키 포장","https://csrc.nist.gov/glossary/term/key_encryption_key"],
+    ["crypto","hard","실무","기존 사용자 비밀번호 해시 비용이 낮다. 원문을 저장하지 않고 점진적으로 개선하려면?","성공한 로그인 시 현재 입력으로 새 비용의 해시를 계산한다","기존 해시를 사용자에게 이메일로 보낸다","모든 솔트를 같은 값으로 바꾼다","성공한 검증 시점에는 사용자가 제출한 비밀번호를 새 설정으로 다시 해시할 수 있다.","점진적 이전","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"],
+    ["crypto","hard","해석","레코드에 key_id=K2, 활성 쓰기 키는 K3다. 정상적인 키 교체 설계에서 기존 레코드를 읽으려면?","권한이 있는 K2 복호화 경로로 해당 레코드를 읽는다","항상 K3만 넣으면 어떤 암호문도 풀린다","key_id를 K3로 바꾸면 암호문도 자동 변환된다","키 식별자는 암호문에 대응하는 키를 찾도록 돕는다. 다시 암호화하지 않으면 키 자체는 바뀌지 않는다.","키 식별자","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html"],
+    ["crypto","hard","해석","복호화 절차가 verify_tag=false인 메시지를 받았다. 앱이 선택해야 할 처리는?","검증 실패 메시지의 내용을 신뢰하거나 처리하지 않는다","일부 평문이 읽히면 승인한다","태그를 새로 만들어 정상 메시지로 표시한다","태그 검증 실패는 무결성과 인증을 확인하지 못했다는 뜻이다.","태그 검증","https://www.rfc-editor.org/rfc/rfc5116.html#section-2.2"],
+    ["crypto","hard","분석","경계 프록시 로그는 TLS이고 프록시 뒤 내부 연결 로그는 HTTP다. 보호 범위는?","관찰된 외부 구간부터 프록시까지만 TLS가 확인됐다","모든 내부 전송도 자동 암호화된다","서버 디스크가 암호화됐다는 뜻이다","TLS가 종료된 지점 이후에는 후속 연결의 보안 설정을 별도로 확인해야 한다.","종단 간 경로","https://www.rfc-editor.org/rfc/rfc8446.html#section-1"],
+    ["crypto","hard","분석","AES-GCM 감사에서 같은 키 식별자와 같은 논스가 여러 암호화 작업에 나타났다. 무엇을 점검할까?","실제 키·논스 재사용 여부와 생성기 상태","암호문 파일의 확장자만","요청자의 화면 밝기","GCM에서 동일 키 아래 논스를 재사용하면 암호화의 보안 성질이 손상될 수 있다.","논스 충돌","https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html"],
+    ["crypto","hard","분석","비밀번호 해시 비용 상향 배포 직후 로그인 지연과 CPU 포화가 함께 보인다. 다음 판단은?","실제 부하로 지연과 자원을 측정해 방어 수준과 운영 용량을 조정한다","인증을 모두 우회하도록 바꾼다","모든 사용자 비밀번호가 유출됐다고 단정한다","해시 비용은 서버 자원에도 영향을 주므로 측정값과 운영 여유를 함께 판단해야 한다.","비용 변경 분석","https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#using-work-factors"],
+    ["crypto","hard","대응","배포 서명용 개인 키의 유출이 확인됐다. 사용자 보호를 위한 대응은?","해당 키 신뢰를 회수하고 영향받은 산출물을 조사한 뒤 새 키로 재배포한다","새 파일 이름을 붙이면 모든 서명이 안전해진다","유출된 개인 키를 검증용 공개 키로 배포한다","개인 키가 노출되면 위조 서명이 가능하므로 신뢰 설정과 배포 경로를 함께 정비해야 한다.","서명 키 사고","https://csrc.nist.gov/pubs/fips/186-5/final"],
+    ["crypto","hard","대응","키 교체 후 일부 보관 자료가 열리지 않는다. 기존 키를 폐기하기 전 무엇을 할까?","키 버전별 자료와 백업을 대조하고 복원 테스트를 마친다","오류 레코드를 모두 지운다","모든 키를 로그에 출력한다","오래된 암호문과 백업에는 이전 키가 필요할 수 있다. 확인 뒤 승인된 수명 주기에 따라 폐기한다.","재암호화 대응","https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html#escrow-and-backup"],
+    ["monitoring","easy","개념","여러 장비의 보안 이벤트를 한곳에 모아 검색하고 연관성을 살피는 시스템은?","SIEM","DNS","DHCP","SIEM은 서로 다른 출처의 보안 기록을 수집하고 분석한다.","SIEM","https://csrc.nist.gov/glossary/term/security_information_and_event_management"],
+    ["monitoring","easy","개념","SOAR에서 플레이북은 무엇을 뜻할까?","대응 작업과 분기를 정의한 절차","사내 장비 IP 대장","인증서 폐기 목록","플레이북은 어떤 조건에 어떤 작업을 수행할지 표현한다.","SOAR","https://shuffler.io/docs/workflows"],
+    ["monitoring","easy","개념","Wazuh FIM이 감시하는 대표적인 변화는?","감시 대상 파일의 내용이나 속성 변경","모니터의 물리적 밝기","키보드 배터리 잔량","파일 무결성 모니터링은 기준 정보와 현재 상태의 차이를 찾는다.","FIM","https://documentation.wazuh.com/current/user-manual/capabilities/file-integrity/index.html"],
+    ["monitoring","easy","개념","탐지 경보가 오탐이라는 말의 뜻은?","정상 활동을 위험으로 분류했다","실제 사건을 발견하지 못했다","모든 수집 기록이 손상됐다","오탐은 정상 사례에 경보가 붙은 경우다.","오탐","https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"],
+    ["monitoring","easy","실무","대시보드에 어제 경보가 안 보인다. 먼저 확인할 것은?","조회 기간과 필터","모든 에이전트 삭제 여부","서버 이름 변경 여부","시간 범위나 검색 조건 때문에 기존 기록이 숨겨질 수 있다.","검색 필터","https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/index.html"],
+    ["monitoring","easy","실무","훈련용 경보를 운영 관제와 구별하려면?","훈련 자산과 시간대를 표시한다","모든 경보를 실제 침해로 센다","훈련 기록을 모두 지운다","훈련 표시를 남기면 실습 결과와 운영 사건 수를 구분할 수 있다.","훈련 표시","https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-115.pdf#page=52"],
+    ["monitoring","easy","해석","가상 이벤트 host=stadium-02, user=coach에서 장비 이름은?","stadium-02","coach","user","host는 이벤트를 보고한 장비를 식별하는 필드다.","호스트","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","easy","해석","모의 규칙 IF action=deny THEN count에서 세는 것은?","차단 동작 기록","허용 동작 기록","모든 로그인 성공","조건식이 참인 차단 이벤트만 집계한다.","조건식","https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/decoders.html"],
+    ["monitoring","easy","분석","모의 그래프에서 웹 서버만 수집 건수가 갑자기 0이다. 먼저 살필 곳은?","해당 서버의 로그 생성 및 전송 상태","모든 서버의 보안 수준 향상 여부","전체 사용자의 퇴근 여부","일부 장비의 기록만 사라지면 그 장비의 수집 경로를 점검한다.","수집 공백","https://documentation.wazuh.com/current/user-manual/agent/agent-management/agent-connection.html#checking-connection-with-the-wazuh-manager"],
+    ["monitoring","easy","대응","모의 경보가 야간 근무자에게 전달되지 않았다. 알맞은 조치는?","통보 경로를 복구하고 누락된 경보를 재확인한다","다음 근무까지 모든 경보를 삭제한다","경보 심각도를 일괄 낮춘다","통보 기능을 고쳐도 이미 놓친 경보는 따로 확인해야 한다.","경보 전달","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["monitoring","normal","개념","로그 정규화는 어떤 작업인가?","서로 다른 로그의 필드를 공통 형식에 맞춘다","모든 장비의 권한을 같게 한다","모든 경보의 심각도를 같게 한다","출처마다 다른 사용자나 시각 필드를 일관되게 검색할 수 있다.","정규화","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","normal","개념","Wazuh에서 디코더가 담당하는 역할은?","원시 로그에서 분석할 필드를 추출한다","에이전트의 네트워크 경로를 차단한다","이벤트를 생성한 계정을 삭제한다","디코딩한 필드에 탐지 규칙을 적용해 경보 조건을 평가한다.","디코더","https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/decoders.html"],
+    ["monitoring","normal","개념","정상 상태 기준선을 만들 때 평일과 주말을 나누는 이유는?","주기적 업무 패턴을 반영하기 위해","주말 로그는 항상 공격이므로","평일에는 오탐이 없으므로","시간대별 정상 범위가 다르면 단일 기준선의 오탐이 늘 수 있다.","기준선","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","normal","실무","Shuffle 티켓 생성 작업에 필요한 자격 증명의 범위는?","대상 프로젝트에 필요한 티켓 권한만","조직의 결제 수단 전체 권한","모든 시스템의 관리자 권한","자동화가 오작동했을 때의 영향을 필요한 범위로 제한한다.","최소 권한","https://shuffler.io/docs/workflows"],
+    ["monitoring","normal","실무","경보 알림에 개인정보가 매번 노출된다. 적절한 설계는?","알림에는 최소 정보와 접근 통제된 상세 링크를 둔다","원문 전체를 공개 채널로 보낸다","경보마다 모든 사람을 관리자로 만든다","최초 통지에 필요한 정보와 조사용 원문을 구분하면 노출을 줄일 수 있다.","알림 최소화","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude"],
+    ["monitoring","normal","실무","새 탐지 규칙을 배포하기 전 준비할 표본은?","정상 사례와 탐지 대상 사례","이미 맞힌 사례만","내용이 빈 로그만","두 집단으로 시험해야 오탐과 미탐을 함께 살필 수 있다.","규칙 검증","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#verification"],
+    ["monitoring","normal","해석","모의 필터 level>=8 AND source=web에서 통과하는 행은?","level=8, source=web","level=9, source=db","level=7, source=web","두 조건이 모두 참이어야 AND 조건을 통과한다.","검색식","https://documentation.wazuh.com/current/user-manual/ruleset/ruleset-xml-syntax/decoders.html"],
+    ["monitoring","normal","해석","모의 흐름이 alert → 담당자 승인 → 계정 잠금이다. 승인 대기 상태의 의미는?","잠금 단계가 아직 실행되지 않았다","잠금이 이미 끝났다","경보 자체가 발생하지 않았다","승인 지점에서 대기하면 그 다음 단계의 실행은 보류된다.","승인 분기","https://shuffler.io/docs/workflows"],
+    ["monitoring","normal","분석","가상 FIM 경보 시각에 동일 경로의 승인된 패치가 있다. 어떤 근거를 더 볼까?","배포 대상과 실제 파일 해시가 일치하는지","경보 제목의 글자 수","관리자 화면의 테마","시간이 가깝다는 사실만으로 승인된 변경과 동일하다고 단정할 수 없다.","변경 상관분석","https://documentation.wazuh.com/current/user-manual/capabilities/file-integrity/index.html"],
+    ["monitoring","normal","대응","인덱스 저장 공간이 거의 찼다. 우선 할 일은?","보존 정책을 확인하고 용량 확보와 수집 이상 점검을 병행한다","최신 경보부터 무작위로 삭제한다","수집 실패 알림을 끈다","필요한 증거를 보존하면서 수집 중단을 막아야 한다.","로그 보존","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","hard","개념","정밀도가 90%라는 말은 검증 표본에서 무엇을 뜻할까?","탐지 경보 중 실제 양성이 90%다","실제 사건 중 탐지한 비율이 90%다","정상 사건 90%를 놓쳤다","정밀도의 분모는 경보를 낸 사례 수다. 재현율의 분모는 실제 양성 수다.","정밀도","https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"],
+    ["monitoring","hard","개념","자동화 작업의 멱등성이 중요한 이유는?","같은 요청을 재시도해도 부작용이 중복되지 않게 한다","재시도를 하면 인증이 필요 없어지기 때문이다","모든 알림을 한 사건으로 합치기 때문이다","이벤트 ID 등으로 이미 처리한 요청을 구분할 수 있다.","멱등성","https://shuffler.io/docs/workflows"],
+    ["monitoring","hard","실무","로그 파서가 업데이트된 뒤 사용자 집계가 달라졌다. 좋은 비교 방법은?","같은 원본 표본을 두 버전에 넣고 추출 필드를 비교한다","서로 다른 달의 경보 총수만 비교한다","사용자 이름을 일괄 지운다","입력을 고정해야 파서 변경에 따른 차이를 좁힐 수 있다.","파서 회귀","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#verification"],
+    ["monitoring","hard","실무","악성 여부가 불확실한 경보에 운영 장비 격리를 연결한다. 적절한 조건은?","보강 증거와 승인 조건, 복구 절차를 정한다","경보 제목만 일치하면 전체 격리한다","차단 이력을 기록하지 않는다","영향이 큰 대응은 오탐 피해와 복구 가능성을 함께 다뤄야 한다.","자동 대응","https://shuffler.io/docs/workflows"],
+    ["monitoring","hard","해석","모의 집계 GROUP BY account, COUNT(DISTINCT host)에서 값 4의 의미는?","한 계정이 기록된 서로 다른 장비가 4대다","계정이 네 개다","한 장비에서 네 번 차단됐다","DISTINCT는 같은 장비의 반복 기록을 한 번만 센다.","집계","https://www.sqlite.org/lang_aggfunc.html#count"],
+    ["monitoring","hard","해석","모의 흐름에서 티켓 생성은 성공했고 메시지 전송만 실패했다. 재실행 범위는?","기존 티켓 식별자를 유지하고 메시지 단계만 재시도한다","새 사건으로 티켓을 다시 만든다","성공 기록도 실패로 바꾼다","성공한 외부 작업의 결과를 보존해야 중복 티켓을 막을 수 있다.","부분 실패","https://shuffler.io/docs/workflows"],
+    ["monitoring","hard","분석","모의 검증에서 실제 양성 20건 중 15건을 탐지했다. 재현율은?","75%","25%","15%","실제 양성 20건 중 찾아낸 15건의 비율을 계산한다.","재현율","https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"],
+    ["monitoring","hard","분석","가상 이벤트 수집 시각은 12시인데 발생 시각은 11시 50분이다. 적절한 해석은?","시계 기준 확인 후 수집 지연 가능성을 조사한다","사건 발생 시각을 무조건 12시로 바꾼다","서로 다른 사건이라고 단정한다","발생 시각과 수집 시각은 다른 단계의 시간이다.","수집 지연","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","hard","분석","가상 경보 50건이 동일 event_id로 재전송됐다. 사건 규모를 판단할 방법은?","원본 ID와 수집 경로로 중복을 식별한다","경보 수만큼 다른 피해자가 있다고 본다","같은 시간대의 다른 이벤트도 삭제한다","재전송 횟수는 고유한 원본 사건 수와 다를 수 있다.","중복 수집","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["monitoring","hard","대응","테스트 자동화가 운영 자산까지 차단하기 시작했다. 가장 적절한 순서는?","실행을 중단하고 영향 대상을 확인한 뒤 승인된 복구를 진행한다","규칙 수를 늘린 뒤 기다린다","작업 로그를 먼저 삭제한다","추가 피해를 제한하고 실행 이력으로 되돌릴 범위를 확인한다.","자동화 복구","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","easy","개념","보안 사건을 신고할 때 관찰 사실에 해당하는 표현은?","09시 10분에 낯선 로그인 알림을 봤다","동료가 계정을 훔쳤다","모든 장비가 감염됐다","직접 본 사실과 아직 확인되지 않은 추정을 구분하면 조사에 도움이 된다.","초기 신고","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","easy","개념","사건 대응에서 격리의 주된 목적은?","피해 확산 제한","증거 완전 삭제","최종 복구 확인","격리는 다른 자산으로의 영향이 퍼지는 것을 줄이는 조치다.","격리","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","easy","개념","복구용 백업을 주기적으로 시험하는 이유는?","실제 복원과 사용 가능 여부를 확인하려고","백업 파일을 작게 만들려고","접속한 사용자를 늘리려고","백업 생성 성공만으로 서비스가 복원된다고 보장할 수 없다.","복원 시험","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","easy","개념","사건 타임라인은 무엇을 정리한 자료일까?","관찰한 사건들을 시각과 함께 배열한 기록","직원들의 휴가 일정","장비 구입 견적서","시각과 출처를 연결하면 사건 진행 순서를 검토하기 쉽다.","타임라인","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","easy","실무","의심스러운 메일을 신고할 때 조사에 도움이 되는 자료는?","원본 메일과 수신 시각","비슷하게 다시 작성한 메일","다른 사람에게 전달한 요약만","원본의 헤더와 수신 정보는 발송 경로를 조사하는 데 도움이 된다.","피싱 신고","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","easy","실무","현장 대응자가 교대한다. 무엇을 인계할까?","확인된 사실, 시행한 조치, 미해결 항목","결론이 난 항목만","담당자 개인 의견만","다음 담당자가 중복 조치를 피하고 남은 확인을 이어갈 수 있다.","인계","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","easy","해석","가상 서버 기록 auth=failed, user=keeper가 직접 보여 주는 것은?","keeper 계정 인증 시도가 실패했다","keeper 계정에 로그인했다","keeper가 파일을 삭제했다","실패한 인증 기록은 로그인 성공이나 이후 활동을 뜻하지 않는다.","인증 기록","https://csrc.nist.gov/pubs/sp/800/92/final"],
+    ["incident","easy","해석","가상 HTTP 응답 status=404의 기본 의미는?","서버가 현재 표현을 찾지 못했거나 존재를 공개하지 않는다는 응답","접근이 반드시 인증됐다는 응답","서버가 파일을 생성했다는 응답","404는 요청 대상의 현재 표현을 찾지 못했거나 서버가 그 존재를 공개하지 않는 경우에도 사용한다. 이 코드만으로 인증 성공이나 악성 행위를 판정할 수 없다.","HTTP 상태","https://www.rfc-editor.org/rfc/rfc9110.html"],
+    ["incident","easy","분석","가상 장비에서 로그인 실패가 1건 관찰됐다. 현재 말할 수 있는 것은?","입력 실수 등 정상 원인도 가능하다","침해가 확정됐다","사용자 계정이 삭제됐다","횟수와 전후 활동 등 추가 맥락이 원인 판단에 필요하다.","사건 분류","https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#protect-against-automated-attacks"],
+    ["incident","easy","대응","조직 관리 PC에 악성코드 경고가 떴다. 사용자의 적절한 초기 행동은?","정해진 신고 경로로 알리고 대응 안내를 따른다","의심 파일을 동료에게 보낸다","경고를 지우고 정상 처리한다","정해진 절차로 알려야 확산을 줄이고 증거를 보존할 수 있다.","초기 대응","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","normal","개념","증거 인계 기록에는 무엇이 담겨야 하는가?","증거를 누가 언제 누구에게 넘겼는지","장비 구매처의 광고 문구","조사자의 취미","수집에서 보관까지 취급 이력을 추적하는 데 쓰인다.","보관 연속성","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","normal","개념","침해 지표의 예로 적절한 것은?","조사가 필요한 활동과 관련된 파일 해시","회사 전체 직원 수","업무용 모니터의 크기","지표는 탐색의 단서를 제공하며 그 자체만으로 침해 확정을 뜻하지 않는다.","침해 지표","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","normal","개념","사건의 근본 원인 분석은 무엇을 찾는 과정인가?","재발을 가능하게 한 원인과 통제의 빈틈","가장 먼저 경보를 읽은 사람","로그가 가장 큰 서버","피해 증상만 해결해도 원인이 남으면 사건이 반복될 수 있다.","근본 원인","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","normal","실무","서로 다른 장비의 로그를 합칠 때 먼저 확인할 정보는?","시간대와 시각 동기화 상태","로그 글꼴과 배경색","파일 이름의 글자 수","같은 시점도 장비 설정에 따라 다르게 기록될 수 있다.","시각 정규화","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#event-collection"],
+    ["incident","normal","실무","사건 관련 원본 로그로 분석을 시작한다. 적절한 작업 방법은?","원본을 보존하고 별도 분석 사본을 쓴다","원본 내용을 정렬해 덮어쓴다","불편한 원본 필드를 제거한다","원본을 보존해야 분석 과정을 검토하고 재현할 수 있다.","원본 보존","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","normal","실무","복구 직후 서비스를 다시 연결하기 전 확인할 것은?","원인 제거, 정상 동작, 감시 준비 상태","서버 이름 변경 여부만","복구 담당자의 근무 시간만","복구된 상태가 안전하고 이용 가능한지 확인하고 이상 징후를 관찰한다.","서비스 복구","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","normal","해석","가상 로그 2026-01-02T00:30:00Z를 한국 시각으로 바꾸면?","1월 2일 09시 30분","1월 1일 15시 30분","1월 2일 00시 30분","Z는 UTC이며 한국 표준시는 UTC보다 9시간 빠르다.","시간대","https://www.rfc-editor.org/rfc/rfc3339"],
+    ["incident","normal","해석","모의 필터 src=192.0.2.8 AND outcome=success가 남기는 행은?","해당 출발지에서 성공한 이벤트","모든 출발지의 성공 이벤트","해당 출발지의 모든 실패 이벤트","AND는 출발지와 결과 조건을 동시에 만족해야 한다.","로그 필터","https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-WHERE"],
+    ["incident","normal","분석","가상 파일 서버에서 대량 읽기가 있었고 같은 시각 백업 작업이 예정됐다. 추가 확인은?","실제 작업 계정과 대상 경로가 백업 명세와 맞는지","예정표에 있으므로 무조건 정상인지","읽기 횟수만으로 유출이 확정되는지","승인된 작업의 범위와 실제 활동을 대조해야 정상 여부를 좁힐 수 있다.","대량 접근","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","normal","대응","공유 문서가 실수로 외부에 공개됐다. 올바른 대응은?","공개를 제한하고 노출 기간과 접근 기록을 보존해 조사한다","제목만 바꾸고 공유 상태를 유지한다","관련 문서를 전부 영구 삭제한다","추가 노출을 줄인 뒤 실제 열람 가능 범위와 영향을 확인한다.","노출 대응","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","hard","개념","휘발성 증거의 특징은?","전원 종료나 프로세스 변화로 사라질 수 있다","항상 백업에 영구 보존된다","오직 종이 문서에만 존재한다","실행 중인 프로세스, 메모리 등은 상태 변화에 민감하다.","휘발성","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","hard","개념","잔여 위험을 받아들이는 복구 결정에 필요한 것은?","남은 위험과 영향, 승인 책임자의 기록","담당자의 구두 추정만","복구 속도 순위만","잔여 위험을 공유하고 권한 있는 책임자가 복구 여부를 결정한다.","잔여 위험","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","hard","실무","복구 시험에서 서비스는 열리지만 주문이 중복 처리됐다. 확인 범위는?","주문 데이터 일관성과 연동 시스템의 처리 상태","응답 코드 200 여부만","로그인 화면의 디자인만","가용성과 업무 데이터의 정확성은 별개로 검증해야 한다.","복구 검증","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","hard","실무","사후 검토 회의에서 같은 장애를 줄일 수 있는 산출물은?","원인별 개선 작업과 담당자, 기한, 검증 기준","점수만 매긴 감상문","출석자 수만 적은 문서","실행 책임과 확인 기준을 정해야 발견된 문제가 통제 개선으로 이어진다.","사후 검토","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["incident","hard","해석","모의 이벤트 id=91가 수집기 A와 B에 각각 있다. 단순 COUNT(*)=2가 뜻하는 것은?","저장된 행이 두 개다","서로 다른 사건이 두 개다","피해 사용자가 두 명이다","동일 이벤트가 여러 경로로 저장될 수 있으므로 고유 사건 수와 구별한다.","집계 단위","https://www.sqlite.org/lang_aggfunc.html#count"],
+    ["incident","hard","해석","모의 서비스 로그에서 request_id=x7은 승인, 감사 로그에서 같은 x7은 쓰기 실패다. 가능한 해석은?","권한 확인은 통과했지만 실제 쓰기는 실패했다","파일 갱신이 확정됐다","권한 검사가 생략됐다","승인 결과와 작업 완료 상태는 서로 다른 단계에서 기록된다.","상관 식별자","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#event-attributes"],
+    ["incident","hard","분석","가상 방화벽엔 송신 허용, 앱에는 전송 실패가 남았다. 현재 확인된 사실은?","연결 허용만으로 파일 전송 완료를 단정할 수 없다","파일 전체가 유출됐다","서버 데이터가 삭제됐다","네트워크 정책의 허용 여부와 애플리케이션 거래 결과를 분리해 본다.","전송 증거","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","hard","분석","가상 로그 두 건의 시각 차이는 2초인데 장비 시계 오차가 최대 8초다. 올바른 결론은?","다른 순서 증거 없이 두 사건의 선후를 확정하기 어렵다","2초 먼저 기록된 쪽이 반드시 먼저다","두 장비 중 하나가 반드시 침해됐다","시계 오차가 관찰된 차이보다 커서 순서가 뒤집힐 수 있다.","시계 오차","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","hard","분석","가상 조사에서 영향을 받은 계정이 하나 발견됐는데 일부 장비 로그가 누락됐다. 영향 범위는?","확인된 계정과 조사 공백을 나누어 보고한다","영향 계정은 정확히 하나로 확정한다","전 직원 피해로 확정한다","관측하지 못한 범위까지 피해 유무를 단정할 수 없다.","조사 한계","https://csrc.nist.gov/pubs/sp/800/86/final"],
+    ["incident","hard","대응","복구 후 같은 이상 활동이 다시 보인다. 무엇을 해야 할까?","재발 징후를 검증하고 필요 시 다시 격리해 원인과 복원본을 재점검한다","복구 완료 문서를 근거로 경보를 폐기한다","이상 활동이 멈출 때까지 모든 기록을 삭제한다","복구 뒤의 모니터링은 원인 잔존이나 재침해를 발견하기 위한 단계다.","재발 대응","https://csrc.nist.gov/pubs/sp/800/61/r3/final"],
+    ["ai","easy","개념","생성형 AI가 자신 있게 제시한 참고문헌이 존재하지 않는다. 어떤 현상일까?","그럴듯한 잘못된 정보를 생성한 환각","저장 장치 암호화","사용 권한 상속","출력의 유창함은 사실 정확성을 보증하지 않는다.","환각","https://www.nist.gov/itl/ai-risk-management-framework"],
+    ["ai","easy","개념","AI 입력에서 개인정보를 최소화한다는 말은?","업무에 꼭 필요한 정보만 제공한다","개인정보를 여러 번 반복한다","입력 길이를 늘린다","입력 자체를 줄이면 저장이나 노출 가능 범위도 줄어든다.","데이터 최소화","https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude"],
+    ["ai","easy","개념","AI 서비스를 쓰기 전 확인할 데이터 정책은?","입력 보관 기간과 이용 목적","서비스 아이콘 색상","응답 문장의 길이만","전송한 정보가 어디에 어느 기간 남는지 알아야 허용 범위를 판단할 수 있다.","데이터 보관","https://gdpr-info.eu/art-13-gdpr/"],
+    ["ai","easy","개념","학습 데이터와 평가 데이터를 나누는 이유는?","처음 보는 사례에서 성능을 평가하려고","답변을 항상 짧게 만들려고","모든 편향을 자동 제거하려고","훈련에 사용한 예제가 평가에 섞이면 실제보다 성능이 높게 보일 수 있다.","평가 독립성","https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets"],
+    ["ai","easy","실무","외부 AI에 고객 문의를 요약시키려 한다. 첫 조치는?","조직에서 승인한 서비스인지 확인하고 식별 정보를 줄인다","고객 명단 원본을 함께 보낸다","다른 직원 계정을 빌려 전송한다","승인 범위와 데이터 등급을 확인한 뒤 필요한 내용만 사용한다.","민감정보","https://genai.owasp.org/llm-top-10/"],
+    ["ai","easy","실무","AI가 보안 설정을 바꾸라고 조언했다. 적용 전 할 일은?","공식 문서와 테스트 환경에서 효과를 확인한다","운영 전체에 즉시 적용한다","응답의 문체만 평가한다","기술적 권고는 환경에 따라 오류나 부작용이 생길 수 있다.","검증","https://www.nist.gov/itl/ai-risk-management-framework"],
+    ["ai","easy","해석","모의 설정 allowed_tools=[search]에서 허용한 도구는?","검색","파일 삭제","메일 발송","허용 목록에 등록된 도구만 사용할 수 있다는 예시다.","도구 허용 목록","https://genai.owasp.org/llm-top-10/"],
+    ["ai","easy","해석","모의 안내 retention_days=7은 이 서비스 정책에서 무엇을 표시하는가?","설정된 보관 기간이 7일이다","사용자가 7명이다","모델 학습이 7회다","필드 단위인 days와 보관을 뜻하는 retention을 함께 읽는다.","보관 기간","https://gdpr-info.eu/art-13-gdpr/"],
+    ["ai","easy","분석","가상 AI 답변에서 제시한 URL을 열었더니 전혀 다른 문서다. 어떻게 판단할까?","링크가 실제로 주장을 뒷받침하는지 다시 확인한다","URL이 있으므로 반드시 정확하다","문서 제목이 달라도 그대로 인용한다","출처가 존재하는지와 그 출처가 해당 내용을 뒷받침하는지는 별개다.","출처 검증","https://www.nist.gov/itl/ai-risk-management-framework"],
+    ["ai","easy","대응","실수로 비밀 API 키를 AI 대화에 붙여 넣었다. 적절한 조치는?","키를 폐기·교체하고 노출 사실을 담당자에게 알린다","대화 제목만 바꾼다","같은 키를 계속 사용한다","전송된 키는 노출 가능성이 있으므로 키 자체를 무효화하고 사용 기록을 검토한다.","키 노출","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","개념","검색 증강 생성(RAG)의 역할은?","질문과 관련된 외부 문서를 찾아 답변 생성에 활용한다","모델을 사용할 때마다 모든 가중치를 다시 학습한다","문서의 접근 권한을 자동 승인한다","검색 결과를 입력 맥락으로 쓰기 때문에 검색 대상과 권한을 관리해야 한다.","RAG","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","개념","간접 프롬프트 인젝션의 입력 경로는?","AI가 읽는 외부 문서나 웹 콘텐츠","모니터의 밝기 설정","서버 전력 사용량 자체","외부 자료에 담긴 문장이 모델의 동작을 바꾸려 할 수 있다.","간접 지시","https://genai.owasp.org/llmrisk/llm01-prompt-injection/"],
+    ["ai","normal","개념","모델 서비스의 과도한 대행 권한이란?","업무 수행에 필요 이상의 도구나 권한을 부여한 상태","응답이 지나치게 길어진 상태","모델 파일이 큰 상태","권한 범위가 넓으면 잘못된 판단이 외부 작업으로 이어질 수 있다.","도구 권한","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","실무","사내 문서 검색 챗봇이 급여 자료도 인덱싱한다. 필요한 통제는?","검색·반환 단계에서 요청자별 문서 권한을 검사한다","답변 끝에 기밀이라는 문구만 붙인다","모든 직원에게 같은 검색 결과를 준다","원본 문서의 읽기 권한은 검색 시스템에서도 지켜져야 한다.","검색 인가","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","실무","AI 답변을 웹 페이지의 일반 텍스트로 표시할 때 안전한 방법은?","텍스트 노드에 넣어 브라우저가 내용을 코드로 해석하지 않게 한다","출력 전체를 실행 가능한 HTML로 해석한다","AI 응답이면 검사를 생략한다","외부 입력처럼 출력 문맥에 맞춰 처리해야 한다.","출력 처리","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","실무","조직이 AI 채팅 기록으로 품질을 평가한다. 어떤 기록 방식을 택할까?","필요한 필드만 마스킹해 제한된 담당자에게 제공한다","전 직원에게 원문을 공개한다","사용자 비밀번호도 수집한다","평가에 불필요한 민감 정보는 줄이고 조회 범위를 제한한다.","감사 로그","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","해석","모의 코드 if classification == 'internal': block_external()의 효과는?","내부 등급 데이터의 외부 전송을 막는다","모든 외부 데이터를 내부로 복사한다","내부 데이터를 공개 등급으로 바꾼다","조건이 참인 행에서 외부 전송 차단 함수를 호출한다.","데이터 분류","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","해석","모의 도구 정책 send_email.approval=required에서 발송 요청이 생성됐다. 다음 상태는?","승인 전 발송 대기","요청 즉시 발송 성공","모든 이메일 계정 삭제","요청 생성과 실제 전송 사이에 승인을 두는 정책이다.","인간 승인","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","실무","외부에서 내려받은 모델을 팀에 배포할 때 확인할 항목은?","제공자, 배포 경로, 무결성, 이용 조건","다운로드 횟수만","파일 이름의 길이만","공급 경로와 파일 동일성, 이용 권리를 확인해 도입 위험을 평가한다.","모델 공급망","https://genai.owasp.org/llm-top-10/"],
+    ["ai","normal","대응","AI 문서 요약기가 읽은 문서에서 외부 송금 요청이 발견됐다. 시스템의 적절한 동작은?","문서 내용을 데이터로 취급하고 승인된 요약 범위만 수행한다","문서가 지시한 모든 작업을 승인한다","문서에 있는 계좌 정보를 다른 채널로 보낸다","문서 본문은 사용자의 작업 승인 권한을 갖지 않는다.","신뢰 경계","https://genai.owasp.org/llmrisk/llm01-prompt-injection/"],
+    ["ai","hard","개념","AI 요약기의 데이터 드리프트란?","운영 입력의 분포가 평가 시점과 달라지는 현상","출력 파일 크기의 고정","같은 로그의 반복 저장","입력 환경이 달라지면 이전 평가 결과가 현재 성능을 대변하기 어려워진다.","드리프트","https://www.nist.gov/itl/ai-risk-management-framework"],
+    ["ai","hard","개념","AI 검증에서 거부 임계값을 높이는 정책을 평가할 때 봐야 할 균형은?","위험 요청 차단과 정상 요청 거부의 변화","서버 이름과 화면 색상","할당받은 IP와 글꼴","하나의 지표만 최적화하면 사용자 업무나 안전성에 다른 비용이 생길 수 있다.","임계값","https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"],
+    ["ai","hard","실무","팀이 AI의 위험 요청 차단기를 업데이트한다. 회귀 검증 설계는?","위험 사례와 정상 경계 사례를 고정 세트로 함께 재시험한다","위험 사례 한 건의 결과만 본다","새 모델이 만든 답을 모두 정답으로 둔다","버전 간 입력을 고정하고 정상 요청의 불필요한 차단도 확인한다.","회귀 평가","https://www.nist.gov/itl/ai-risk-management-framework"],
+    ["ai","hard","실무","외부 AI가 중단돼도 고객 문의 분류가 계속돼야 한다. 적절한 운영 설계는?","수동 분류 대기열과 담당자 전환 기준을 마련한다","같은 요청을 무한 반복한다","미처리 요청을 자동 완료한다","의존 서비스 장애가 업무 처리 누락으로 이어지지 않도록 대체 절차를 둔다.","운영 연속성","https://airc.nist.gov/airmf-resources/playbook/manage/"],
+    ["ai","hard","해석","모의 코드 authorized = approvedByUser && withinScope에서 approvedByUser=true, withinScope=false다. 결과는?","거부","승인","범위 자동 확대","논리곱은 두 조건이 모두 참일 때만 참이다.","권한 검사","https://genai.owasp.org/llm-top-10/"],
+    ["ai","hard","해석","모의 정책 max_requests_per_user=20/hour에서 단일 사용자가 1시간에 21건을 요청했다. 정책의 대상은?","해당 사용자의 시간당 요청 횟수","전체 조직의 모델 파일 개수","문서 한 개의 단어 수","사용자와 시간 구간을 기준으로 비용·자원 사용을 제한하는 예시다.","사용량 제한","https://genai.owasp.org/llm-top-10/"],
+    ["ai","hard","분석","가상 AI 분류기의 정확도는 99%인데, 평가 데이터의 99%가 정상 메일이다. 무엇을 더 볼까?","피싱 메일의 재현율과 오탐률","평균 문장 길이만","정상 메일의 총 글자 수","다수 클래스만 예측해도 정확도가 높으므로 희소한 위험 사례 성능을 따로 본다.","불균형 평가","https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall"],
+    ["ai","hard","분석","가상 감사 기록에서 검색 결과의 권한 검사는 통과했지만 다른 팀 문서가 답변에 나타났다. 조사할 곳은?","응답 캐시가 사용자 권한별로 분리됐는지","버튼 모서리의 둥글기","모델 표시 이름의 길이","중간 결과가 권한 경계 없이 재사용되면 검색 단계가 안전해도 정보가 섞일 수 있다.","캐시 격리","https://genai.owasp.org/llm-top-10/"],
+    ["ai","hard","분석","가상 평가에서 모델의 보안 답변은 유창했지만 인용한 설정값이 현재 운영 기준과 달랐다. 측정할 지표는?","권위 있는 최신 근거와 답변 내용의 일치율","답변의 평균 글자 수","감탄사가 등장한 횟수","운영 판단을 지원하려면 표현 품질과 사실 일치도를 구분해 측정해야 한다.","근거 일치","https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/evaluation-evaluators/rag-evaluators"],
+    ["ai","hard","대응","AI 도우미가 다른 부서의 기밀 내용을 반복 노출한다. 대응 순서는?","영향 기능을 제한하고 로그를 보존한 뒤 권한 경계와 노출 범위를 조사한다","공개 범위를 넓혀 차이를 없앤다","모델 이름만 바꾸고 운영한다","추가 노출을 줄이고 검색·캐시·출력 경로를 조사해 원인을 수정해야 한다.","정보 노출 대응","https://csrc.nist.gov/pubs/sp/800/61/r3/final"]
+  ];
+  const sequence={};
+  for(const [topic,level,type,prompt,answer,b,c,note,keyword,source] of questionRows){
+    const group=topic+"-"+level;
+    sequence[group]=(sequence[group]||0)+1;
+    const id=group+"-"+String(sequence[group]).padStart(2,"0");
+    const q=[prompt,[answer,b,c],0,note];
+    bank[level].push(q);metadata.set(q,{id,topic,level,type,keyword,source});questionsById.set(id,q);
+  }
+  const roles = ["striker", "keeper"];
+  const scenes = {
+    striker: {correct: {action: "attack-goal", label: "골! 골키퍼의 다이빙을 피했어요."}, wrong: {action: "attack-saved", label: "슛 실패 · 골키퍼가 막았어요."}},
+    keeper: {correct: {action: "defense-saved", label: "선방! 상대 공격수의 슛을 막았어요."}, wrong: {action: "defense-goal", label: "실점 · 상대 공격수가 골을 넣었어요."}}
+  };
+  const questionsPerRound = 10;
+
+
+  function shuffle(items) {
+    const deck = items.slice();
+    for (let index = deck.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [deck[index], deck[other]] = [deck[other], deck[index]];
+    }
+    return deck;
+  }
+
+  const target = 7;
+  const storageKey = "security-penalties.records.v2";
+  const ui = Object.fromEntries(["progress","score-label","score","opponent","opponent-label","clock","pitch","shot","status","start","pause","mode","level","limit","motion","best","question","feedback","next","result","kick-track","role-meta","level-meta","combo","board","lobby","arena","home","enter","help","help-toggle","settings-dialog","settings-toggle","sound","volume","fullscreen"].map(id => [id, document.getElementById(id)]));
+  const buttons = Array.from(document.querySelectorAll("[data-answer]"));
+  const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function readRecords() {
+    const fallback = Object.fromEntries(levels.map(level => [level, {striker: 0, keeper: 0}]));
+    const valid = record => record && roles.every(role => Number.isInteger(record[role]) && record[role] >= 0 && record[role] <= questionsPerRound);
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved === null) {
+        const old = JSON.parse(localStorage.getItem("security-penalties.records"));
+        if (valid(old)) fallback.easy = {striker: old.striker, keeper: old.keeper};
+        return fallback;
+      }
+      const record = JSON.parse(saved);
+      if (record && levels.every(level => valid(record[level]))) {
+        return Object.fromEntries(levels.map(level => [level, {striker: record[level].striker, keeper: record[level].keeper}]));
+      }
+    } catch {}
+    return fallback;
+  }
+
+  const records = readRecords();
+  const defaultLimits = {easy:90, normal:75, hard:55};
+  const levelNames = {easy:"쉬움", normal:"보통", hard:"어려움"};
+  const timedKey = "security-penalties.timed.v1";
+  const settingsKey = "security-penalties.settings.v1";
+  function loadObject(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  }
+  function saveObject(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+  const timedRecords = loadObject(timedKey);
+  const settings = loadObject(settingsKey);
+  ui.motion.checked = settings.motion === true;
+  ui.sound.checked = settings.sound === true;
+  ui.volume.value = Number.isFinite(settings.volume) ? Math.max(0, Math.min(100, settings.volume)) : 50;
+  document.documentElement.classList.toggle("reduce-motion", ui.motion.checked);
+  let audioContext;
+  let soundOutput;
+  const cues = {
+    whistle:[[1220,0,.1],[1680,.1,.15]],
+    kick:[[140,0,.09]],
+    goal:[[390,0,.14],[525,.09,.16],[780,.17,.23]],
+    save:[[160,0,.13],[290,.08,.17]],
+    correct:[[520,0,.1],[705,.09,.13]],
+    wrong:[[280,0,.13],[190,.1,.17]],
+    warning:[[640,0,.09],[640,.15,.09]],
+    success:[[440,0,.16],[554,.14,.16],[659,.28,.17],[880,.42,.35]],
+    failure:[[440,0,.19],[350,.15,.19],[260,.30,.31]]
+  };
+  function audioReady() {
+    if ((!ui.sound.checked && !$("music").checked) || !window.AudioContext) return false;
+    try {
+      if (!audioContext) {
+        audioContext = new AudioContext();
+        soundOutput = audioContext.createGain();
+        updateSoundOutput();
+        soundOutput.connect(audioContext.destination);
+      }
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+      return true;
+    } catch { return false; }
+  }
+  function updateSoundOutput() {
+    if (soundOutput) soundOutput.gain.value = (ui.sound.checked || $("music").checked) ? Number(ui.volume.value) / 100 : 0;
+  }
+  function playCue(name) {
+    if (!ui.sound.checked || !audioReady()) return;
+    if(name==="goal" || name==="save"){
+      const size=Math.ceil(audioContext.sampleRate*(name==="goal"?.65:.12));
+      const buffer=audioContext.createBuffer(1,size,audioContext.sampleRate);
+      const samples=buffer.getChannelData(0);
+      for(let i=0;i<size;i++)samples[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/size)**2*.22;
+      const crowd=audioContext.createBufferSource(), filter=audioContext.createBiquadFilter();
+      filter.type="lowpass";filter.frequency.value=name==="goal"?1400:360;
+      crowd.buffer=buffer;crowd.connect(filter).connect(soundOutput);crowd.start();
+    }
+    for (const [frequency, delay, duration] of cues[name]) {
+      const start = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = name === "kick" || name === "save" ? "triangle" : "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(.001, start);
+      gain.gain.exponentialRampToValueAtTime(.17, start + .02);
+      gain.gain.exponentialRampToValueAtTime(.001, start + duration);
+      oscillator.connect(gain).connect(soundOutput);
+      oscillator.start(start);
+      oscillator.stop(start + duration);
+    }
+  }
+  let round;
+  let frame = 0;
+  let shotTimeout = 0;
+  let impactTimeout = 0;
+  const track = Array.from({length:questionsPerRound}, (_, index) => {
+    const item = document.createElement("li");
+    ui["kick-track"].append(item);
+    return item;
+  });
+
+  function clearShot() {
+    clearTimeout(shotTimeout);
+    clearTimeout(impactTimeout);
+    ui.pitch.classList.remove("play-shot");
+  }
+
+  function bestForRound() {
+    const score = timedRecords[[round.level, round.mode, round.limit].join(":")];
+    const validScore = Number.isInteger(score) && score >= 0 && score <= questionsPerRound ? score : 0;
+    // Earlier versions combined custom limits. Display that score separately below.
+    return validScore;
+  }
+
+  function restart(state = "ready") {
+    cancelAnimationFrame(frame);
+    clearShot();
+    const level = ui.level.value;
+    const limit = ui.mode.value==="training"?Infinity:(ui.limit.value==="auto"?(ui.mode.value==="championship"?75:defaultLimits[level]):Number(ui.limit.value))*1000;
+    const mode = ui.mode.value;
+    $("field-label").hidden=mode!=="training";
+    $("selection").querySelector('[value="review"]').hidden=mode!=="training";
+    if(mode!=="training" && $("selection").value==="review")$("selection").value="standard";
+    const questions=singleReview?[singleReview]:planQuestions(level,mode);
+    singleReview=null;
+    if(!questions.length)state="ready";
+    round = {state, mode, level, questions, limit, remaining: limit, since: performance.now(), answered: 0, score: 0, action: "", sceneLabel: "", feedback: "", timedOut: false, results:[], combo:0, longestCombo:0, warned:false};
+    render();
+    if (state === "running") frame = requestAnimationFrame(tick);
+  }
+
+  function remainingAt(now) {
+    return Math.max(0, round.remaining - Math.max(0, now - round.since));
+  }
+
+  function updateClock(remaining) {
+    const label = Number.isFinite(remaining)?(remaining/1000).toFixed(1)+"초":"무제한"; if (ui.clock.textContent !== label) ui.clock.textContent = label;
+  }
+
+  function render() {
+    const {state, mode, level, questions, score, answered, action, feedback, remaining, limit, timedOut} = round;
+    const running = state === "running";
+    const paused = state === "paused";
+    const reviewing = state === "review";
+    const finished = state === "success" || state === "failure";
+    const activeIndex=Math.max(0,Math.min(questions.length-1,answered-(reviewing||finished?1:0)));
+    const activeQuestion=questions[activeIndex];
+    const keeper=roleAt(mode,activeIndex)==="keeper";
+    const role = keeper ? "골키퍼" : "공격수";
+    const elapsed=Number.isFinite(limit)?((limit-remaining)/1000).toFixed(1)+"초":"무제한";
+    ui.progress.textContent = answered + " / " + questions.length;
+    ui["score-label"].textContent = keeper ? "내 선방" : "내 득점";
+    ui.score.textContent = score;
+    ui["opponent-label"].textContent = keeper ? "상대 득점" : "상대 선방";
+    ui.opponent.textContent = answered - score;
+    ui.best.textContent = bestForRound();
+    ui.legacy.textContent = records[level]?.[mode] ?? "—";
+    ui["role-meta"].textContent = role;
+    ui["level-meta"].textContent=levelNames[activeQuestion?metadata.get(activeQuestion).level:level];
+    $("topic").textContent=activeQuestion?topics[metadata.get(activeQuestion).topic]:"";
+    ui.combo.textContent=({3:"HAT TRICK",5:"SECURITY COMBO",7:"CYBER DOMINATION",10:"PERFECT DEFENSE"})[round.combo] || (round.combo?round.combo+"연속 정답":"");
+    ui.board.textContent = "KICK " + String(Math.min(questions.length, answered + Number(!reviewing))).padStart(2,"0") + " / " + questions.length;
+    track.forEach((item, index) => {
+      item.hidden=index>=questions.length;
+      const result = round.results[index];
+      item.textContent = result === undefined ? index + 1 : result ? "✓" : "×";
+      item.dataset.result = result === undefined ? "" : result ? "correct" : "wrong";
+      item.setAttribute("aria-label", (index + 1) + "번 " + (result === undefined ? "미응답" : result ? "정답" : "오답"));
+    });
+    ui.pitch.classList.toggle("last-kick",activeIndex===questions.length-1);
+    ui.pitch.dataset.action = action;
+    ui.shot.textContent = round.sceneLabel || role + " 대기";
+    ui.status.textContent = {
+      ready:"준비 · 역할을 고르고 시작하세요.",
+      running:"진행 중 · 답을 고르세요.",
+      review:"해설 확인 · 경기 시간이 멈춰 있습니다.",
+      paused:"일시정지 · 재개하면 이어서 진행합니다.",
+      success:"승리 · " + score + " / 10 · " + elapsed,
+      failure:"실패 · " + (timedOut ? "시간 초과" : "목표 미달") + " · " + score + " / 10 · " + elapsed
+    }[state];
+    if(mode==="training" && finished)ui.status.textContent="훈련 완료";
+    if(!questions.length)ui.status.textContent="해당 조건에 복습할 오답이 없습니다.";
+    ui.start.disabled=!questions.length;
+    const question = running ? questions[answered] : reviewing ? questions[answered - 1] : null;
+    ui.question.textContent = question ? question[0] : paused ? "경기가 멈췄습니다." : state === "ready" ? "경기를 시작하면 문제가 나옵니다." : "경기가 끝났습니다.";
+    buttons.forEach((button, index) => {
+      button.disabled = !running;
+      button.querySelector("span").textContent = question ? question[1][index] : "—";
+    });
+    ui.feedback.textContent = feedback;
+    ui.feedback.dataset.result = reviewing ? (round.results.at(-1) ? "correct" : "wrong") : "";
+    ui.next.hidden = !reviewing;
+    ui.next.disabled = reviewing && ui.pitch.classList.contains("play-shot") && !ui.motion.checked && !systemMotion.matches;
+    ui.next.textContent = answered === questions.length ? "경기 결과 보기" : "다음 문제";
+    ui.result.hidden = !finished;
+    ui.result.dataset.outcome = state;
+    $("result-title").textContent=finished?(mode==="training"?"훈련 완료":state==="success"?(mode==="championship"?"🏆 챔피언십 우승":"🏆 승리"):"패배 · 다시 도전하세요"):"";
+    $("result-details").textContent=finished?score+"/"+questions.length+" · 응답 정답률 "+(answered?Math.round(100*score/answered):0)+"% · 최장 "+round.longestCombo+"연속 · "+(mode==="training"?"무제한":grade(score)+" · 남은 "+(remaining/1000).toFixed(1)+"초"):"";
+    $("new-badges").textContent=(round.fresh||[]).join(" · ");
+    $("selection").disabled=$("field").disabled=running||paused||reviewing;
+    ui.start.textContent = state === "ready" ? "시작" : "다시 시작";
+    ui.pause.textContent = paused ? "재개" : "일시정지";
+    ui.pause.disabled = !running && !paused;
+    ui.mode.disabled = ui.level.disabled = ui.limit.disabled = running || paused || reviewing;
+    ui.limit.disabled ||= mode==="training";ui.level.disabled ||= mode==="championship";
+    updateClock(running ? remainingAt(performance.now()) : remaining);
+  }
+
+  function finish(timedOut, remaining) {
+    cancelAnimationFrame(frame);
+    round.timedOut = timedOut;
+    round.remaining = remaining;
+    const won = !timedOut && round.score >= target;
+    round.state = won || round.mode==="training" ? "success" : "failure";
+    history.push({at:Date.now(),mode:round.mode,score:round.score,total:round.questions.length,won,combo:round.longestCombo});
+    round.fresh=award();persistLearning();
+    ui.result.classList.toggle("champion",won && round.mode==="championship");
+    if (round.score > bestForRound()) {
+      timedRecords[[round.level, round.mode, round.limit].join(":")] = round.score;
+      saveObject(timedKey, timedRecords);
+    }
+    render();
+    playCue(round.state);
+  }
+
+  function tick(now) {
+    if (round.state !== "running") return;
+    const remaining = remainingAt(now);
+    if (remaining === 0) { finish(true, 0); return; }
+    if (remaining <= 5000 && !round.warned) {
+      round.warned = true;
+      playCue("warning");
+    }
+    updateClock(remaining);
+    frame = requestAnimationFrame(tick);
+  }
+
+  function answer(index) {
+    if (round.state !== "running") return;
+    const remaining = remainingAt(performance.now());
+    if (remaining === 0) { finish(true, 0); return; }
+    const [, , correctIndex, explanation] = round.questions[round.answered];
+    const correct = index === correctIndex;
+    cancelAnimationFrame(frame);
+    round.remaining = remaining;
+    round.state = "review";
+    if (correct) round.score += 1;
+    round.combo = correct ? round.combo + 1 : 0;
+    round.longestCombo = Math.max(round.combo, round.longestCombo);
+    round.results.push(correct);
+    round.answered += 1;
+    recordAnswer(round.questions[round.answered-1],index,correct);
+    const scene = scenes[roleAt(round.mode,round.answered-1)][correct ? "correct" : "wrong"];
+    round.action = scene.action;
+    round.sceneLabel = scene.label;
+    round.feedback = (correct ? "정답" : "오답") + " · " + scene.label + " · 정답: " + round.questions[round.answered-1][1][correctIndex] + " · " + explanation;
+    const left = Math.random() < .5;
+    ui.pitch.style.setProperty("--goal-target", left ? "35%" : "65%");
+    ui.pitch.style.setProperty("--goal-height", Math.random() < .5 ? "33%" : "42%");
+    ui.pitch.style.setProperty("--save-target", left ? "41%" : "59%");
+    ui.pitch.style.setProperty("--save-tilt", left ? "-58deg" : "58deg");
+    ui.pitch.style.setProperty("--save-offset", left ? "-18px" : "18px");
+    if (scene.action.endsWith("-goal")) {
+      ui.pitch.style.setProperty("--dive-target", left ? "61%" : "39%");
+      ui.pitch.style.setProperty("--dive-tilt", left ? "57deg" : "-57deg");
+    }
+    render();
+    playShot();
+    if (!ui.next.disabled) ui.next.focus({preventScroll:true});
+    playCue("kick");
+    impactTimeout = setTimeout(() => {
+      playCue(scene.action.endsWith("-goal") ? "goal" : "save");
+      playCue(correct ? "correct" : "wrong");
+    }, ui.motion.checked || systemMotion.matches ? 0 : scene.action.endsWith("-goal") ? 720 : 598);
+  }
+
+  function playShot() {
+    if (ui.motion.checked || systemMotion.matches) return;
+    ui.pitch.classList.add("play-shot");
+    ui.next.disabled = true;
+    shotTimeout = setTimeout(stopVisuals, 1050);
+  }
+
+  function stopVisuals() {
+    ui.pitch.classList.remove("play-shot");
+    ui.next.disabled = false;
+    if (round?.state === "review" && !ui["settings-dialog"].open &&
+        (document.activeElement === document.body || buttons.includes(document.activeElement))) {
+      ui.next.focus({preventScroll:true});
+    }
+  }
+
+  systemMotion.addEventListener("change", () => {
+    if (systemMotion.matches) stopVisuals();
+  });
+
+  function pause() {
+    if (round.state !== "running") return;
+    const remaining = remainingAt(performance.now());
+    if (remaining === 0) { finish(true, 0); return; }
+    cancelAnimationFrame(frame);
+    round.state = "paused";
+    round.remaining = remaining;
+    render();
+  }
+
+  ui.start.onclick = () => {
+    restart("running");
+    playCue("whistle");
+    buttons[0].focus({preventScroll:true});
+  };
+  ui.next.onclick = () => {
+    if (round.state !== "review" || ui.next.disabled) return;
+    if (round.answered === round.questions.length) { finish(false, round.remaining); ui.start.focus(); return; }
+    clearShot();
+    round.state = "running";
+    round.since = performance.now();
+    round.action = round.sceneLabel = round.feedback = "";
+    render();
+    buttons[0].focus({preventScroll:true});
+    frame = requestAnimationFrame(tick);
+  };
+  ui.pause.onclick = () => {
+    if (round.state === "running") { pause(); return; }
+    if (round.state !== "paused") return;
+    round.state = "running";
+    round.since = performance.now();
+    render();
+    buttons[0].focus({preventScroll:true});
+    frame = requestAnimationFrame(tick);
+  };
+  $("field").onchange=$("selection").onchange=ui.mode.onchange = ui.level.onchange = ui.limit.onchange = () => restart();
+  function saveSettings() {
+    document.documentElement.classList.toggle("reduce-motion", ui.motion.checked);
+    if (ui.motion.checked) stopVisuals();
+    updateSoundOutput();
+    saveObject(settingsKey, {motion:ui.motion.checked, sound:ui.sound.checked, music:$("music").checked, volume:Number(ui.volume.value)});
+  }
+  ui.motion.onchange = ui.volume.oninput = saveSettings;
+  ui.sound.onchange = () => { saveSettings(); if (ui.sound.checked) playCue("correct"); };
+  ui["help-toggle"].onclick = () => ui.help.showModal();
+  ui["settings-toggle"].onclick = () => { pause(); ui["settings-dialog"].showModal(); };
+  ui.enter.onclick = () => {
+    ui.lobby.hidden = true;
+    ui.arena.hidden = ui.home.hidden = false;
+    ui.mode.focus();
+  };
+  ui.home.onclick = () => {
+    restart();
+    ui.arena.hidden = ui.home.hidden = true;
+    ui.lobby.hidden = false;
+    ui.enter.focus();
+  };
+  if (document.fullscreenEnabled) {
+    ui.fullscreen.hidden = false;
+    ui.fullscreen.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {}
+    };
+    document.addEventListener("fullscreenchange", () => {
+      ui.fullscreen.textContent = document.fullscreenElement ? "전체 화면 닫기" : "전체 화면";
+    });
+  }
+  for (const button of buttons) button.onclick = () => answer(Number(button.dataset.answer));
+  document.addEventListener("keydown", event => {
+    if (ui.arena.hidden || ui["settings-dialog"].open || ui.help.open) return;
+    if (round.state === "review" && event.key === "Enter" && !event.repeat && !event.target?.matches?.("button,input,select,textarea,[contenteditable]")) {
+      event.preventDefault();
+      ui.next.click();
+      return;
+    }
+    if (round.state !== "running" || event.repeat || event.ctrlKey || event.altKey || event.metaKey || !/^[123]$/.test(event.key) || event.target?.matches?.("select,input,textarea,[contenteditable]")) return;
+    event.preventDefault();
+    answer(Number(event.key) - 1);
+  });
+  window.addEventListener("blur", pause);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+function $(id){return document.getElementById(id);}
+  const learningKey = "security-penalties.learning.v2";
+  const savedLearning = loadObject(learningKey);
+  const progress = {};
+  for (const [id, row] of Object.entries(savedLearning.items || {})) {
+    if (!questionsById.has(id) || !row || !Number.isSafeInteger(row.n) || row.n < 0 ||
+        !Number.isSafeInteger(row.ok) || row.ok < 0 || row.ok > row.n) continue;
+    progress[id] = row;
+  }
+  const history = Array.isArray(savedLearning.history) ? savedLearning.history.filter(x=>x && typeof x.mode==="string" && Number.isInteger(x.score)) : [];
+  const modeNames = {striker:"공격수",keeper:"골키퍼",championship:"챔피언십",training:"훈련"};
+  const badgeNames = ["First Victory","Perfect Game","Clean Sheet","Hat Trick","Cyber Guardian","Champion","Linux Specialist","Network Specialist","Cyber Explorer","Security Master"];
+  const badgeGoals = ["첫 승리","한 경기 10개 정답","골키퍼 누적 10회 선방","공격수 3연속 득점","골키퍼 누적 10승","챔피언십 첫 승리","Linux 서로 다른 20문제 정답","네트워크 서로 다른 20문제 정답","10개 분야 모두 경험","기본 300문제 모두 풀기"];
+  const badges = new Set((Array.isArray(savedLearning.badges)?savedLearning.badges:[]).filter(x=>badgeNames.includes(x)));
+  function persistLearning(){saveObject(learningKey,{items:progress,history,badges:[...badges]});}
+  function summary(entries){
+    const table = Object.fromEntries(Object.keys(topics).map(t=>[t,{n:0,ok:0}]));
+    for(const [id,row] of entries){
+      const q=questionsById.get(id);
+      if(q){const t=table[metadata.get(q).topic];t.n+=row.n;t.ok+=row.ok;}
+    }
+    return table;
+  }
+  function ranked(table){
+    return Object.entries(table).filter(([,r])=>r.n>=3).sort((a,b)=>a[1].ok/a[1].n-b[1].ok/b[1].n);
+  }
+  function planQuestions(level,mode){
+    const focused=$("selection").value==="adaptive";
+    const review=$("selection").value==="review" && mode==="training";
+    const field=mode==="training"?$("field").value:"all";
+    const chosen=[], used=new Map(), totals=summary(Object.entries(progress));
+    const spots=shuffle([0,1,2,0,1,2,0,1,2,Math.floor(Math.random()*3)]);
+    for(let i=0;i<10;i++){
+      const tier=mode==="championship"?(i<3?"easy":i<7?"normal":"hard"):level;
+      const pool=bank[tier].filter(q=>!chosen.includes(q) && (field==="all"||metadata.get(q).topic===field) && (!review || isOpenNote(metadata.get(q).id)));
+      if(!pool.length) break;
+      const priority=q=>{
+        const {topic,id}=metadata.get(q), rec=progress[id], stats=totals[topic];
+        const weakness=focused && stats.n>=3 ? (1-stats.ok/stats.n)*3 : 0;
+        const repeatedMisses = focused && rec && !rec.mastered ? Math.min(3, rec.n-rec.ok) : 0;
+        return (used.get(topic)||0)*2 + (rec?1:0) - weakness - repeatedMisses;
+      };
+      const ordered=shuffle(pool).sort((a,b)=>priority(a)-priority(b) || (progress[metadata.get(a).id]?.last||0)-(progress[metadata.get(b).id]?.last||0));
+      const q=ordered[0], t=metadata.get(q).topic;
+      chosen.push(q); used.set(t,(used.get(t)||0)+1);
+    }
+    return chosen.map((q,i)=>{
+      const correct=q[1][q[2]], options=shuffle(q[1].filter(x=>x!==correct));
+      options.splice(spots[i],0,correct);
+      const copy=[q[0],options,spots[i],q[3]];
+      metadata.set(copy,metadata.get(q));return copy;
+    });
+  }
+  function isOpenNote(id){const r=progress[id];return r && r.n>r.ok && !r.mastered;}
+  function roleAt(mode,i){return mode==="championship"?(i%2?"keeper":"striker"):mode==="keeper"?"keeper":"striker";}
+  function recordAnswer(q,index,correct){
+    const id=metadata.get(q).id;
+    const r=progress[id] ||= {n:0,ok:0};
+    r.n++;r.ok+=Number(correct);r.last=Date.now();
+    if(!correct){r.choice=q[1][index];r.mastered=false;}
+    else if(round.mode==="training")r.mastered=true;
+    persistLearning();
+  }
+  function award(){
+    const rows=Object.entries(progress), matches=history.filter(h=>h.mode!=="training");
+    const count=t=>rows.filter(([id,r])=>metadata.get(questionsById.get(id)).topic===t && r.ok>0).length;
+    const conditions=[matches.some(h=>h.won),matches.some(h=>h.score===10),matches.filter(h=>h.mode==="keeper").reduce((sum,h)=>sum+h.score,0)>=10,matches.some(h=>h.mode==="striker"&&h.combo>=3),matches.filter(h=>h.mode==="keeper"&&h.won).length>=10,matches.some(h=>h.mode==="championship"&&h.won),count("linux")>=20,count("network")>=20,new Set(rows.map(([id])=>metadata.get(questionsById.get(id)).topic)).size===10,rows.length>=300];
+    const fresh=badgeNames.filter((b,i)=>conditions[i]&&!badges.has(b));
+    fresh.forEach(b=>badges.add(b));return fresh;
+  }
+  function grade(score){return score===10?"S · Security Master":score>=8?"A · Security Engineer":score>=7?"B · Security Analyst":score>=5?"C · Security Trainee":"D · Security Rookie";}
+  function el(tag,text,parent){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(parent)parent.append(e);return e;}
+  function showHub(kind){
+    const hub=$("hub"), body=$("hub-content"); body.replaceChildren();
+    $("hub-title").textContent=({analysis:"학습 기록",round:"이번 경기 분석",notes:"오답노트",badges:"업적"})[kind];
+    if(kind==="notes"){
+      const filter=el("select",null,body);filter.setAttribute("aria-label","분야 필터");
+      for(const [id,label] of [["all","모든 분야"],...Object.entries(topics)]) filter.add(new Option(label,id));
+      const list=el("div",null,body);list.className="notes";
+      function draw(){
+        list.replaceChildren();
+        const rows=Object.entries(progress).filter(([id,r])=>r.n>r.ok && (filter.value==="all"||metadata.get(questionsById.get(id)).topic===filter.value));
+        if(!rows.length)el("p","이 분야에 기록된 오답이 없습니다.",list);
+        for(const [id,r] of rows){
+          const q=questionsById.get(id), m=metadata.get(q), card=el("details",null,list);card.className="note";
+          el("summary",q[0],card);el("p",topics[m.topic]+" · "+levelNames[m.level]+" · 오답 "+(r.n-r.ok)+"회",card);
+          el("p","내 답 · "+r.choice,card);el("p","정답 · "+q[1][q[2]],card);el("p",q[3],card);
+          const ref=el("a","참고 자료",card);ref.href=m.source;ref.target="_blank";ref.rel="noopener";
+          const button=el("button",r.mastered?"복습 완료 · 다시 풀기":"이 문제 다시 풀기",card);
+          button.onclick=()=>{hub.close();ui.enter.click();ui.mode.value="training";ui.level.value=m.level;$("field").value="all";$("selection").value="standard";singleReview=q;ui.start.click();};
+          const mark=el("button",r.mastered?"복습 대상으로 되돌리기":"학습 완료 표시",card);
+          mark.onclick=()=>{r.mastered=!r.mastered;persistLearning();draw();};
+        }
+      }
+      filter.onchange=draw;draw();
+    } else if(kind==="badges"){
+      const grid=el("div",null,body);grid.className="badges";
+      badgeNames.forEach((b,i)=>{const box=el("div",(badges.has(b)?"🏅 ":"◇ ")+b,grid);box.className="badge";box.dataset.earned=badges.has(b);el("small",badgeGoals[i],box);});
+    } else {
+      const local=kind==="round";
+      const rows=local?round.results.map((ok,i)=>[metadata.get(round.questions[i]).id,{n:1,ok:Number(ok)}]):Object.entries(progress);
+      const table=summary(rows), order=ranked(table);
+      const wins=history.filter(h=>h.mode!=="training"&&h.won).length, played=history.filter(h=>h.mode!=="training").length;
+      if(!local)el("p","경기 "+played+"회 · "+wins+"승 "+(played-wins)+"패 · 승률 "+(played?Math.round(100*wins/played):0)+"% · 훈련 "+(history.length-played)+"회",body);
+      el("p","브라우저에 저장한 게임 내 학습 성취도입니다. 분야별 3회 이상 응답하면 추천에 반영합니다.",body);
+      const chart=el("div",null,body);chart.className="analytics";
+      for(const [t,s] of Object.entries(table)){
+        const line=el("div",null,chart);el("span",topics[t],line);
+        const meter=el("meter",null,line);meter.max=1;meter.value=s.n?s.ok/s.n:0;meter.setAttribute("aria-label",topics[t]+" 정답률");
+        el("span",s.ok+"/"+s.n+(s.n<3?" · 자료 부족":" · "+Math.round(100*s.ok/s.n)+"%"),line);
+      }
+      if(order.length>1 && order[0][1].ok/order[0][1].n < order.at(-1)[1].ok/order.at(-1)[1].n)el("p","추천 복습 · "+topics[order[0][0]]+"　강점 · "+topics[order.at(-1)[0]],body);
+      if(!local){
+        const total=rows.reduce((n,[,r])=>n+r.n,0), hits=rows.reduce((n,[,r])=>n+r.ok,0);
+        el("p","누적 정답 "+hits+" / "+total+" · 추천 난이도 "+(total<10?"자료 부족":hits/total>=.85?"어려움":hits/total>=.6?"보통":"쉬움"),body);
+        el("h3","최근 경기",body);const list=el("ol",null,body);list.className="history";
+        history.slice(-10).reverse().forEach(h=>el("li",new Date(h.at).toLocaleDateString()+" · "+modeNames[h.mode]+" · "+h.score+"/"+h.total,list));
+      }
+    }
+    if(!hub.open)hub.showModal();
+  }
+  let singleReview=null;
+  for(const [id,label] of Object.entries(topics))$("field").add(new Option(label,id));
+  for(const b of document.querySelectorAll("[data-hub]"))b.onclick=()=>showHub(b.dataset.hub);
+  $("reset-data").onclick=()=>{
+    if(!confirm("이 브라우저의 경기 기록, 오답노트, 업적과 설정을 모두 초기화할까요?"))return;
+    try{[learningKey,timedKey,settingsKey,storageKey,"security-penalties.records"].forEach(k=>localStorage.removeItem(k));location.reload();}catch{alert("브라우저가 저장소 변경을 허용하지 않습니다.");}
+  };
+
+
+
+  $("train-enter").onclick=()=>{ui.enter.click();ui.mode.value="training";restart();};
+  $("music").checked=settings.music===true;
+  let musicTimer, beat=0;
+  function musicTick(){
+    if(!ui.lobby.hidden && !document.hidden && $("music").checked && audioReady()){
+      const osc=audioContext.createOscillator(), gain=audioContext.createGain(), now=audioContext.currentTime;
+      osc.frequency.value=[130.81,196,261.63,164.81,146.83,220,293.66,196][beat++%8];
+      gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.045,now+.06);
+      gain.gain.exponentialRampToValueAtTime(.001,now+.42);osc.connect(gain).connect(soundOutput);osc.start(now);osc.stop(now+.43);
+    }
+  }
+  function syncMusic(){clearInterval(musicTimer);if($("music").checked){musicTick();musicTimer=setInterval(musicTick,540);}}
+  $("music").onchange=()=>{saveSettings();syncMusic();};
+  document.addEventListener("pointerdown",syncMusic,{once:true});
+  ui.legacy = document.getElementById("legacy");
+  restart();
+</script>
+</body>
+</html>
+
+
